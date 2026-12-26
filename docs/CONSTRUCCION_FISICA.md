@@ -37,7 +37,8 @@ No borres ni edites manualmente el diario. Si está dañado o la arena cambió, 
 
 - Construcción incremental por lotes, con límite configurable por tick.
 - Solo se coloca material configurado en bloques de aire; nunca se reemplazan bloques existentes.
-- No se fuerza la carga de chunks. Si el siguiente bloque cae en un chunk descargado, la tarea pausa y conserva el diario.
+- Las regiones se dividen y ordenan por chunks en recorrido serpenteante para avanzar entre zonas contiguas.
+- No se fuerza la carga de chunks. Si el siguiente chunk no está cargado, la tarea pausa y conserva el diario; el administrador debe acercarse a la zona activa para mantenerla cargada.
 - La huella X/Z está limitada a la selección registrada.
 - La conectividad se valida antes de construir.
 - Los bloques no aire se omiten y se cuentan como protegidos. Si el terreno ocupa el volumen previsto para el piso o hay estructuras dentro del laberinto, pueden quedar zonas sin completar.
