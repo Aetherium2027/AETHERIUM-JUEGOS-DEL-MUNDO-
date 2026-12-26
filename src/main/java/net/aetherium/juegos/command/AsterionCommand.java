@@ -3,7 +3,13 @@ package net.aetherium.juegos.command;
 import net.aetherium.juegos.AetheriumJuegosPlugin;
 import net.aetherium.juegos.asterion.arena.ArenaDefinition;
 import net.aetherium.juegos.asterion.arena.ArenaValidator;
+import net.aetherium.juegos.asterion.maze.MazeBuildPlan;
+import net.aetherium.juegos.asterion.maze.MazeGenerator;
+import net.aetherium.juegos.asterion.maze.MazeValidator;
+import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
+import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -12,116 +18,89 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ThreadLocalRandom;
 
 public final class AsterionCommand implements CommandExecutor {
     private final AetheriumJuegosPlugin plugin;
     private final ArenaValidator arenaValidator = new ArenaValidator();
+    private final MazeValidator mazeValidator = new MazeValidator();
 
-    public AsterionCommand(AetheriumJuegosPlugin plugin) {
-        this.plugin = plugin;
-    }
+    public AsterionCommand(AetheriumJuegosPlugin plugin) { this.plugin = plugin; }
 
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command,
                              @NotNull String label, @NotNull String[] args) {
         if (args.length == 0 || args[0].equalsIgnoreCase("ayuda") || args[0].equalsIgnoreCase("help")) {
-            help(sender);
-            return true;
+            help(sender); return true;
         }
-
         switch (args[0].toLowerCase(Locale.ROOT)) {
             case "reglas" -> rules(sender);
             case "estado", "status" -> status(sender);
             case "arena" -> arena(sender, args);
-            case "admin" -> {
-                if (!sender.hasPermission("aetherium.juegos.admin")) {
-                    sender.sendMessage(ChatColor.RED + "No tienes permiso para administrar Asterion.");
-                    return true;
-                }
-                sender.sendMessage(ChatColor.GOLD + "Administración de Asterion");
-                sender.sendMessage(ChatColor.YELLOW + "/asterion arena crear <id>");
-                sender.sendMessage(ChatColor.YELLOW + "/asterion arena pos1 <id>  y  /asterion arena pos2 <id>");
-                sender.sendMessage(ChatColor.YELLOW + "/asterion arena validar <id>  |  info <id>  |  lista");
-                sender.sendMessage(ChatColor.GRAY + "Estas operaciones solo guardan y validan límites; no modifican bloques.");
-            }
+            case "admin" -> admin(sender);
             default -> help(sender);
         }
         return true;
     }
 
+    private void admin(CommandSender sender) {
+        if (!sender.hasPermission("aetherium.juegos.admin")) {
+            sender.sendMessage(ChatColor.RED + "No tienes permiso para administrar Asterion."); return;
+        }
+        sender.sendMessage(ChatColor.GOLD + "Administración de Asterion");
+        sender.sendMessage(ChatColor.YELLOW + "/asterion arena crear <id>");
+        sender.sendMessage(ChatColor.YELLOW + "/asterion arena pos1 <id>  |  pos2 <id>");
+        sender.sendMessage(ChatColor.YELLOW + "/asterion arena validar <id>  |  info <id>  |  lista");
+        sender.sendMessage(ChatColor.YELLOW + "/asterion arena plan <id>");
+        sender.sendMessage(ChatColor.YELLOW + "/asterion arena construir <id> CONFIRMAR");
+        sender.sendMessage(ChatColor.GRAY + "La construcción solo coloca muros en aire; nunca reemplaza bloques existentes.");
+    }
+
     private void arena(CommandSender sender, String[] args) {
         if (!sender.hasPermission("aetherium.juegos.admin")) {
-            sender.sendMessage(ChatColor.RED + "No tienes permiso para administrar arenas.");
-            return;
+            sender.sendMessage(ChatColor.RED + "No tienes permiso para administrar arenas."); return;
         }
         if (args.length < 2) {
-            sender.sendMessage(ChatColor.YELLOW + "Uso: /asterion arena <crear|pos1|pos2|validar|info|lista> [id]");
-            return;
+            sender.sendMessage(ChatColor.YELLOW + "Uso: /asterion arena <crear|pos1|pos2|validar|info|lista|plan|construir> [id]"); return;
         }
-
         String action = args[1].toLowerCase(Locale.ROOT);
         if (action.equals("lista")) {
             var arenas = plugin.getArenaRegistry().all();
             sender.sendMessage(ChatColor.GOLD + "Arenas registradas: " + arenas.size());
             if (arenas.isEmpty()) sender.sendMessage(ChatColor.GRAY + "Todavía no hay arenas.");
-            for (ArenaDefinition arena : arenas) {
-                sender.sendMessage(ChatColor.YELLOW + arena.id() + ChatColor.GRAY + " — "
-                        + (arena.isComplete() ? arena.worldName() : "selección incompleta"));
-            }
+            for (ArenaDefinition arena : arenas) sender.sendMessage(ChatColor.YELLOW + arena.id() + ChatColor.GRAY
+                    + " — " + (arena.isComplete() ? arena.worldName() : "selección incompleta"));
             return;
         }
-        if (args.length < 3) {
-            sender.sendMessage(ChatColor.RED + "Debes indicar el ID de la arena.");
-            return;
-        }
-
+        if (args.length < 3) { sender.sendMessage(ChatColor.RED + "Debes indicar el ID de la arena."); return; }
         String id = args[2];
         try {
             if (action.equals("crear")) {
                 ArenaDefinition created = plugin.getArenaRegistry().create(id);
-                sender.sendMessage(ChatColor.GREEN + "Arena '" + created.id() + "' creada. Marca pos1 y pos2.");
-                return;
+                sender.sendMessage(ChatColor.GREEN + "Arena '" + created.id() + "' creada. Marca pos1 y pos2."); return;
             }
-
             ArenaDefinition arena = plugin.getArenaRegistry().find(id).orElse(null);
-            if (arena == null) {
-                sender.sendMessage(ChatColor.RED + "No existe esa arena. Créala primero.");
-                return;
-            }
+            if (arena == null) { sender.sendMessage(ChatColor.RED + "No existe esa arena. Créala primero."); return; }
             if (action.equals("pos1") || action.equals("pos2")) {
                 if (!(sender instanceof Player player)) {
-                    sender.sendMessage(ChatColor.RED + "Este comando debe ejecutarlo un jugador dentro del mundo de la arena.");
-                    return;
+                    sender.sendMessage(ChatColor.RED + "Este comando debe ejecutarlo un jugador."); return;
                 }
                 int corner = action.equals("pos1") ? 1 : 2;
                 arena.setCorner(corner, player.getLocation());
                 plugin.getArenaRegistry().save();
-                sender.sendMessage(ChatColor.GREEN + "Pos" + corner + " guardada para '" + arena.id()
-                        + "' en " + player.getWorld().getName() + " (" + player.getLocation().getBlockX()
-                        + ", " + player.getLocation().getBlockY() + ", " + player.getLocation().getBlockZ() + ").");
-                return;
+                sender.sendMessage(ChatColor.GREEN + "Pos" + corner + " guardada: " + player.getWorld().getName()
+                        + " (" + player.getLocation().getBlockX() + ", " + player.getLocation().getBlockY()
+                        + ", " + player.getLocation().getBlockZ() + ")."); return;
             }
-            if (action.equals("validar")) {
-                List<String> errors = arenaValidator.validate(arena);
-                if (errors.isEmpty()) {
-                    sender.sendMessage(ChatColor.GREEN + "Arena válida. Volumen: " + arena.volume() + " bloques.");
-                    sender.sendMessage(ChatColor.GRAY + "No se ha colocado ni cambiado ningún bloque.");
-                } else {
-                    sender.sendMessage(ChatColor.RED + "La arena no es válida:");
-                    errors.forEach(error -> sender.sendMessage(ChatColor.GRAY + "• " + error));
+            if (action.equals("info")) { showInfo(sender, arena); return; }
+            if (action.equals("validar")) { validateArena(sender, arena); return; }
+            if (action.equals("plan")) { showPlan(sender, arena); return; }
+            if (action.equals("construir")) {
+                if (args.length < 4 || !args[3].equalsIgnoreCase("CONFIRMAR")) {
+                    sender.sendMessage(ChatColor.YELLOW + "Revisa primero /asterion arena plan " + id);
+                    sender.sendMessage(ChatColor.RED + "Para iniciar: /asterion arena construir " + id + " CONFIRMAR"); return;
                 }
-                return;
-            }
-            if (action.equals("info")) {
-                sender.sendMessage(ChatColor.GOLD + "Arena: " + arena.id());
-                sender.sendMessage(ChatColor.GRAY + "Mundo: " + (arena.worldName() == null ? "sin asignar" : arena.worldName()));
-                if (arena.isComplete()) {
-                    sender.sendMessage(ChatColor.GRAY + "X: " + arena.minX() + " a " + arena.maxX()
-                            + " | Y: " + arena.minY() + " a " + arena.maxY()
-                            + " | Z: " + arena.minZ() + " a " + arena.maxZ());
-                    sender.sendMessage(ChatColor.GRAY + "Volumen: " + arena.volume() + " bloques.");
-                } else sender.sendMessage(ChatColor.YELLOW + "Faltan una o ambas esquinas.");
-                return;
+                startBuild(sender, arena); return;
             }
             sender.sendMessage(ChatColor.RED + "Subcomando desconocido. Usa /asterion admin.");
         } catch (IllegalArgumentException | IllegalStateException exception) {
@@ -129,25 +108,100 @@ public final class AsterionCommand implements CommandExecutor {
         }
     }
 
+    private void validateArena(CommandSender sender, ArenaDefinition arena) {
+        List<String> errors = arenaValidator.validate(arena);
+        if (errors.isEmpty()) {
+            sender.sendMessage(ChatColor.GREEN + "Límites de arena válidos. Volumen: " + arena.volume() + " bloques.");
+        } else {
+            sender.sendMessage(ChatColor.RED + "Arena no válida:");
+            errors.forEach(error -> sender.sendMessage(ChatColor.GRAY + "• " + error));
+        }
+    }
+
+    private MazeBuildPlan createPlan(ArenaDefinition arena) {
+        int cells = plugin.getConfig().getInt("asterion.generation.cells", 62);
+        int tile = plugin.getConfig().getInt("asterion.generation.tile-size", 4);
+        int wallHeight = plugin.getConfig().getInt("asterion.arena.wall-height", 30);
+        long seed = plugin.getConfig().getLong("asterion.generation.seed", 0L);
+        if (seed == 0L) seed = ThreadLocalRandom.current().nextLong();
+        MazeGenerator.MazeLayout layout = plugin.getMazeGenerator().generate(cells, cells, seed);
+        if (!mazeValidator.isFullyConnected(layout)) throw new IllegalStateException("El generador produjo un laberinto no conectado.");
+        return MazeBuildPlan.create(arena, layout, wallHeight, tile);
+    }
+
+    private void showPlan(CommandSender sender, ArenaDefinition arena) {
+        List<String> errors = arenaValidator.validate(arena);
+        if (!errors.isEmpty()) {
+            sender.sendMessage(ChatColor.RED + "Corrige primero los límites de la arena:");
+            errors.forEach(error -> sender.sendMessage(ChatColor.GRAY + "• " + error)); return;
+        }
+        MazeBuildPlan plan = createPlan(arena);
+        sender.sendMessage(ChatColor.GOLD + "PLAN DE ASTERION — " + arena.id());
+        sender.sendMessage(ChatColor.GRAY + "Prismas de muro: " + plan.walls().size());
+        sender.sendMessage(ChatColor.GRAY + "Bloques de muro previstos: " + plan.blockCount());
+        sender.sendMessage(ChatColor.GRAY + "Altura: " + plan.wallHeight() + " | Celda: " + plan.tileSize() + "x" + plan.tileSize());
+        sender.sendMessage(ChatColor.YELLOW + "No se han modificado bloques. La construcción requiere confirmación.");
+    }
+
+    private void startBuild(CommandSender sender, ArenaDefinition arena) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(ChatColor.RED + "Por seguridad, la construcción debe iniciarla un administrador dentro del mundo."); return;
+        }
+        List<String> errors = arenaValidator.validate(arena);
+        if (!errors.isEmpty()) {
+            sender.sendMessage(ChatColor.RED + "Arena no válida; no se inició la construcción.");
+            errors.forEach(error -> sender.sendMessage(ChatColor.GRAY + "• " + error)); return;
+        }
+        World world = Bukkit.getWorld(arena.worldName());
+        if (world == null || !world.getUID().equals(player.getWorld().getUID())) {
+            sender.sendMessage(ChatColor.RED + "Debes estar dentro del mismo mundo de la arena para construir."); return;
+        }
+        int cells = plugin.getConfig().getInt("asterion.generation.cells", 62);
+        long seed = plugin.getConfig().getLong("asterion.generation.seed", 0L);
+        if (seed == 0L) seed = ThreadLocalRandom.current().nextLong();
+        int tile = plugin.getConfig().getInt("asterion.generation.tile-size", 4);
+        int height = plugin.getConfig().getInt("asterion.arena.wall-height", 30);
+        MazeGenerator.MazeLayout layout = plugin.getMazeGenerator().generate(cells, cells, seed);
+        if (!mazeValidator.isFullyConnected(layout)) throw new IllegalStateException("El laberinto no superó la validación de conectividad.");
+        MazeBuildPlan plan = MazeBuildPlan.create(arena, layout, height, tile);
+        Material material = Material.matchMaterial(plugin.getConfig().getString("asterion.generation.wall-material", "STONE_BRICKS"));
+        if (material == null || !material.isBlock() || material == Material.AIR) {
+            throw new IllegalStateException("El material de muro configurado no es válido.");
+        }
+        int budget = plugin.getConfig().getInt("performance.generation-blocks-per-tick", 1500);
+        plugin.getMazeBuildService().start(player.getUniqueId(), world, arena.minY(), plan, material, budget,
+                () -> player.sendMessage(ChatColor.GREEN + "Construcción de Asterion completada."),
+                message -> player.sendMessage(ChatColor.YELLOW + message));
+        player.sendMessage(ChatColor.GOLD + "Construcción iniciada con semilla " + seed + ".");
+        player.sendMessage(ChatColor.GRAY + "Solo se ocuparán bloques de aire. El suelo y los bloques existentes se conservarán.");
+    }
+
+    private void showInfo(CommandSender sender, ArenaDefinition arena) {
+        sender.sendMessage(ChatColor.GOLD + "Arena: " + arena.id());
+        sender.sendMessage(ChatColor.GRAY + "Mundo: " + (arena.worldName() == null ? "sin asignar" : arena.worldName()));
+        if (arena.isComplete()) {
+            sender.sendMessage(ChatColor.GRAY + "X: " + arena.minX() + " a " + arena.maxX()
+                    + " | Y: " + arena.minY() + " a " + arena.maxY()
+                    + " | Z: " + arena.minZ() + " a " + arena.maxZ());
+            sender.sendMessage(ChatColor.GRAY + "Volumen: " + arena.volume() + " bloques.");
+        } else sender.sendMessage(ChatColor.YELLOW + "Faltan una o ambas esquinas.");
+    }
+
     private void help(CommandSender sender) {
         sender.sendMessage(ChatColor.GOLD + "༺ ASTERION — LABERINTO DEL MINOTAURO ༻");
         sender.sendMessage(ChatColor.WHITE + "/asterion reglas " + ChatColor.GRAY + "— cómo jugar");
         sender.sendMessage(ChatColor.WHITE + "/asterion estado " + ChatColor.GRAY + "— estado del modo");
-        if (sender.hasPermission("aetherium.juegos.admin")) {
-            sender.sendMessage(ChatColor.DARK_AQUA + "/asterion admin " + ChatColor.GRAY + "— administración de arenas");
-        }
+        if (sender.hasPermission("aetherium.juegos.admin")) sender.sendMessage(ChatColor.DARK_AQUA
+                + "/asterion admin " + ChatColor.GRAY + "— administración de arenas");
         sender.sendMessage(ChatColor.GRAY + "El modo todavía no admite partidas públicas.");
     }
 
     private void rules(CommandSender sender) {
         sender.sendMessage(ChatColor.GOLD + "REGLAS DE ASTERION");
         sender.sendMessage(ChatColor.YELLOW + "Objetivo: sobrevivir a la cacería y alcanzar la salida.");
-        sender.sendMessage(ChatColor.GRAY + "• Durante la preparación, escucha las instrucciones y organiza tu ruta.");
         sender.sendMessage(ChatColor.GRAY + "• No rompas ni coloques bloques para atravesar los muros.");
-        sender.sendMessage(ChatColor.GRAY + "• Evita al Minotauro, aprovecha refugios y observa los cambios del laberinto.");
-        sender.sendMessage(ChatColor.GRAY + "• La Ira Final intensifica la fase de cacería.");
-        sender.sendMessage(ChatColor.GRAY + "• Desconexiones, muertes y reinicios tendrán recuperación de sesión.");
-        sender.sendMessage(ChatColor.DARK_GRAY + "Las reglas completas se publican en la documentación del proyecto.");
+        sender.sendMessage(ChatColor.GRAY + "• Evita al Minotauro y aprovecha refugios.");
+        sender.sendMessage(ChatColor.GRAY + "• Las partidas públicas aún no están habilitadas.");
     }
 
     private void status(CommandSender sender) {
@@ -156,6 +210,6 @@ public final class AsterionCommand implements CommandExecutor {
         sender.sendMessage(ChatColor.GRAY + "Módulo: " + (enabled ? ChatColor.GREEN + "habilitado" : ChatColor.RED + "deshabilitado"));
         sender.sendMessage(ChatColor.GRAY + "Arenas registradas: " + ChatColor.YELLOW + plugin.getArenaRegistry().all().size());
         sender.sendMessage(ChatColor.GRAY + "Partidas: " + ChatColor.YELLOW + "no disponibles todavía");
-        sender.sendMessage(ChatColor.GRAY + "Generador lógico: " + ChatColor.GREEN + "integrado en la base");
+        sender.sendMessage(ChatColor.GRAY + "Generador lógico y constructor por lotes: " + ChatColor.GREEN + "integrados");
     }
 }
