@@ -3,30 +3,100 @@ package net.aetherium.juegos.asterion.maze;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 
-/** Colocación incremental: nunca reemplaza bloques existentes ni fuerza la carga de chunks. */
+/**
+ * Constructor incremental con diario persistente. Los checkpoints son deliberadamente
+ * conservadores: tras un cierre inesperado se repiten como máximo los bloques posteriores
+ * al último checkpoint; como solo se escribe en aire, repetirlos no pisa construcciones.
+ */
 public final class MazeBuildService {
+    private static final int CHECKPOINT_EVERY = 128;
     private final JavaPlugin plugin;
+    private final File journalFolder;
     private final Map<UUID, BuildTask> active = new HashMap<>();
 
-    public MazeBuildService(JavaPlugin plugin) { this.plugin = plugin; }
+    public MazeBuildService(JavaPlugin plugin) {
+        this.plugin = plugin;
+        this.journalFolder = new File(plugin.getDataFolder(), "build-journals");
+        if (!journalFolder.exists() && !journalFolder.mkdirs()) {
+            plugin.getLogger().severe("No se pudo crear la carpeta de diarios de construcción.");
+        }
+    }
 
     public synchronized boolean isBuilding(UUID id) { return active.containsKey(id); }
 
-    public synchronized void start(UUID owner, World world, int baseY, MazeBuildPlan plan,
-                                    Material wallMaterial, int blocksPerTick,
-                                    Runnable onComplete, java.util.function.Consumer<String> onProgress) {
+    public synchronized boolean hasPending(String arenaId) {
+        return journalFile(arenaId).isFile();
+    }
+
+    public synchronized PendingBuild pending(String arenaId) {
+        File file = journalFile(arenaId);
+        if (!file.isFile()) return null;
+        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+        try {
+            return new PendingBuild(
+                    yaml.getString("arena-id"),
+                    UUID.fromString(yaml.getString("world-uuid")),
+                    yaml.getString("world-name"),
+                    yaml.getInt("base-y"),
+                    yaml.getInt("min-x"), yaml.getInt("min-z"),
+                    yaml.getLong("seed"),
+                    yaml.getInt("cells"),
+                    yaml.getInt("tile-size"),
+                    yaml.getInt("wall-height"),
+                    yaml.getString("material"),
+                    yaml.getInt("prism-index"),
+                    yaml.getInt("local-x"),
+                    yaml.getInt("local-z"),
+                    yaml.getInt("y-offset"),
+                    yaml.getLong("placed"),
+                    yaml.getLong("skipped")
+            );
+        } catch (RuntimeException ex) {
+            throw new IllegalStateException("El diario de '" + arenaId + "' está dañado o incompleto. No se reanudará automáticamente.", ex);
+        }
+    }
+
+    public synchronized void start(UUID owner, String arenaId, World world, int baseY,
+                                   int minX, int minZ, long seed, int cells, MazeBuildPlan plan,
+                                   Material wallMaterial, int blocksPerTick,
+                                   Runnable onComplete, Consumer<String> onProgress) {
         if (active.containsKey(owner)) throw new IllegalStateException("Ya hay una construcción activa para este administrador.");
-        if (blocksPerTick < 1 || blocksPerTick > 10000) throw new IllegalArgumentException("Límite por tick inválido.");
-        BuildTask task = new BuildTask(owner, world, baseY, plan, wallMaterial, blocksPerTick, onComplete, onProgress);
+        if (hasPending(arenaId)) throw new IllegalStateException("Esta arena tiene una construcción pendiente. Usa /asterion arena reanudar " + arenaId + ".");
+        validateBudget(blocksPerTick);
+        BuildTask task = new BuildTask(owner, arenaId, world, baseY, minX, minZ, seed, cells,
+                plan, wallMaterial, blocksPerTick, 0, 0, 0, 0, 0, 0, onComplete, onProgress);
+        task.persist();
         active.put(owner, task);
+        task.runTaskTimer(plugin, 1L, 1L);
+    }
+
+    public synchronized void resume(UUID owner, PendingBuild pending, World world, MazeBuildPlan plan,
+                                    int blocksPerTick, Runnable onComplete, Consumer<String> onProgress) {
+        if (active.containsKey(owner)) throw new IllegalStateException("Ya hay una construcción activa para este administrador.");
+        validateBudget(blocksPerTick);
+        if (!world.getUID().equals(pending.worldUuid())) throw new IllegalArgumentException("El mundo no coincide con el diario.");
+        Material material = Material.matchMaterial(pending.material());
+        if (material == null || !material.isBlock() || material == Material.AIR) {
+            throw new IllegalStateException("El material guardado en el diario no es válido.");
+        }
+        BuildTask task = new BuildTask(owner, pending.arenaId(), world, pending.baseY(),
+                pending.minX(), pending.minZ(), pending.seed(), pending.cells(), plan, material,
+                blocksPerTick, pending.prismIndex(), pending.localX(), pending.localZ(),
+                pending.yOffset(), pending.placed(), pending.skipped(), onComplete, onProgress);
+        active.put(owner, task);
+        task.persist();
         task.runTaskTimer(plugin, 1L, 1L);
     }
 
@@ -35,21 +105,45 @@ public final class MazeBuildService {
         active.clear();
     }
 
+    private static void validateBudget(int blocksPerTick) {
+        if (blocksPerTick < 1 || blocksPerTick > 10000) throw new IllegalArgumentException("Límite por tick inválido.");
+    }
+
+    private File journalFile(String arenaId) {
+        if (arenaId == null || !arenaId.matches("[a-zA-Z0-9_-]{2,32}")) {
+            throw new IllegalArgumentException("ID de arena inválido para el diario.");
+        }
+        return new File(journalFolder, arenaId.toLowerCase(java.util.Locale.ROOT) + ".yml");
+    }
+
+    public record PendingBuild(String arenaId, UUID worldUuid, String worldName, int baseY,
+                               int minX, int minZ, long seed, int cells, int tileSize,
+                               int wallHeight, String material, int prismIndex, int localX,
+                               int localZ, int yOffset, long placed, long skipped) { }
+
     private final class BuildTask extends BukkitRunnable {
         private final UUID owner;
+        private final String arenaId;
         private final World world;
-        private final int baseY, budget;
+        private final int baseY, minX, minZ, cells, budget;
+        private final long seed;
         private final MazeBuildPlan plan;
         private final Material material;
         private final Runnable onComplete;
-        private final java.util.function.Consumer<String> onProgress;
-        private int prismIndex, localX, localZ, yOffset;
+        private final Consumer<String> onProgress;
+        private int prismIndex, localX, localZ, yOffset, sinceCheckpoint;
         private long placed, skipped, lastNotice;
 
-        private BuildTask(UUID owner, World world, int baseY, MazeBuildPlan plan, Material material,
-                          int budget, Runnable onComplete, java.util.function.Consumer<String> onProgress) {
-            this.owner = owner; this.world = world; this.baseY = baseY; this.plan = plan;
-            this.material = material; this.budget = budget; this.onComplete = onComplete; this.onProgress = onProgress;
+        private BuildTask(UUID owner, String arenaId, World world, int baseY, int minX, int minZ,
+                          long seed, int cells, MazeBuildPlan plan, Material material, int budget,
+                          int prismIndex, int localX, int localZ, int yOffset, long placed, long skipped,
+                          Runnable onComplete, Consumer<String> onProgress) {
+            this.owner = owner; this.arenaId = arenaId; this.world = world; this.baseY = baseY;
+            this.minX = minX; this.minZ = minZ; this.seed = seed; this.cells = cells;
+            this.plan = plan; this.material = material; this.budget = budget;
+            this.prismIndex = prismIndex; this.localX = localX; this.localZ = localZ;
+            this.yOffset = yOffset; this.placed = placed; this.skipped = skipped;
+            this.onComplete = onComplete; this.onProgress = onProgress;
         }
 
         @Override public void run() {
@@ -60,9 +154,10 @@ public final class MazeBuildService {
                 int z = prism.minZ() + localZ;
                 int y = baseY + 1 + yOffset;
                 if (!world.isChunkLoaded(x >> 4, z >> 4)) {
+                    persist();
                     if (System.currentTimeMillis() - lastNotice > 5000L) {
                         lastNotice = System.currentTimeMillis();
-                        onProgress.accept("Construcción pausada: carga los chunks del área. No se forzará su carga.");
+                        onProgress.accept("Construcción pausada: carga los chunks del área. Diario guardado; no se forzará su carga.");
                     }
                     return;
                 }
@@ -72,18 +167,22 @@ public final class MazeBuildService {
                     placed++;
                 } else skipped++;
                 processed++;
+                sinceCheckpoint++;
                 advance(prism);
+                if (sinceCheckpoint >= CHECKPOINT_EVERY) persist();
             }
             if (prismIndex >= plan.walls().size()) {
+                persist();
                 synchronized (MazeBuildService.this) { active.remove(owner); }
                 super.cancel();
-                onProgress.accept("Laberinto terminado. Bloques colocados: " + placed + "; bloques existentes protegidos: " + skipped + ".");
+                if (!journalFile(arenaId).delete()) plugin.getLogger().warning("No se pudo eliminar el diario completado de " + arenaId);
+                onProgress.accept("Laberinto terminado. Colocados: " + placed + "; bloques existentes protegidos: " + skipped + ".");
                 onComplete.run();
                 return;
             }
             if (System.currentTimeMillis() - lastNotice > 5000L) {
                 lastNotice = System.currentTimeMillis();
-                onProgress.accept("Construcción: " + placed + " bloques colocados; " + skipped + " bloques existentes protegidos.");
+                onProgress.accept("Construcción: " + placed + " colocados; " + skipped + " bloques existentes protegidos.");
             }
         }
 
@@ -100,7 +199,46 @@ public final class MazeBuildService {
             }
         }
 
+        private void persist() {
+            YamlConfiguration yaml = new YamlConfiguration();
+            yaml.set("arena-id", arenaId);
+            yaml.set("world-uuid", world.getUID().toString());
+            yaml.set("world-name", world.getName());
+            yaml.set("base-y", baseY);
+            yaml.set("min-x", minX);
+            yaml.set("min-z", minZ);
+            yaml.set("seed", seed);
+            yaml.set("cells", cells);
+            yaml.set("tile-size", plan.tileSize());
+            yaml.set("wall-height", plan.wallHeight());
+            yaml.set("material", material.name());
+            yaml.set("prism-index", prismIndex);
+            yaml.set("local-x", localX);
+            yaml.set("local-z", localZ);
+            yaml.set("y-offset", yOffset);
+            yaml.set("placed", placed);
+            yaml.set("skipped", skipped);
+            File target = journalFile(arenaId);
+            File temporary = new File(journalFolder, target.getName() + ".tmp");
+            try {
+                yaml.save(temporary);
+                try {
+                    java.nio.file.Files.move(temporary.toPath(), target.toPath(),
+                            java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                            java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+                } catch (java.nio.file.AtomicMoveNotSupportedException ignored) {
+                    java.nio.file.Files.move(temporary.toPath(), target.toPath(),
+                            java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                }
+                sinceCheckpoint = 0;
+            } catch (IOException ex) {
+                plugin.getLogger().severe("No se pudo guardar el diario de " + arenaId + ": " + ex.getMessage());
+                cancel();
+            }
+        }
+
         @Override public synchronized void cancel() {
+            persist();
             super.cancel();
             synchronized (MazeBuildService.this) { active.remove(owner); }
         }
