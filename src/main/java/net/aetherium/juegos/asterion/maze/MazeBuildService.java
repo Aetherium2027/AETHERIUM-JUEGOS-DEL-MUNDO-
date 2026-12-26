@@ -133,6 +133,7 @@ public final class MazeBuildService {
         private final Consumer<String> onProgress;
         private int prismIndex, localX, localZ, yOffset, sinceCheckpoint;
         private long placed, skipped, lastNotice;
+        private boolean persistenceFailed;
 
         private BuildTask(UUID owner, String arenaId, World world, int baseY, int minX, int minZ,
                           long seed, int cells, MazeBuildPlan plan, Material material, int budget,
@@ -200,6 +201,7 @@ public final class MazeBuildService {
         }
 
         private void persist() {
+            if (persistenceFailed) return;
             YamlConfiguration yaml = new YamlConfiguration();
             yaml.set("arena-id", arenaId);
             yaml.set("world-uuid", world.getUID().toString());
@@ -233,7 +235,9 @@ public final class MazeBuildService {
                 sinceCheckpoint = 0;
             } catch (IOException ex) {
                 plugin.getLogger().severe("No se pudo guardar el diario de " + arenaId + ": " + ex.getMessage());
-                cancel();
+                persistenceFailed = true;
+                super.cancel();
+                synchronized (MazeBuildService.this) { active.remove(owner); }
             }
         }
 
