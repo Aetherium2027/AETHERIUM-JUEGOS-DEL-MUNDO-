@@ -72,8 +72,52 @@ public final class MazeGenerator {
                 grid[z][x] = 0;
             }
         }
+        connectSanctuaryToMaze(grid, centerX, centerZ, centerX - 4, centerZ - 4,
+                centerX + 4, centerZ + 4);
 
         return new MazeLayout(grid, cellsWide, cellsDeep, seed);
+    }
+
+
+    /** Abre el camino más corto desde el santuario hasta un pasillo exterior existente. */
+    private static void connectSanctuaryToMaze(int[][] grid, int startX, int startZ,
+                                                int minX, int minZ, int maxX, int maxZ) {
+        int height = grid.length;
+        int width = grid[0].length;
+        int[][] parentX = new int[height][width];
+        int[][] parentZ = new int[height][width];
+        for (int z = 0; z < height; z++) {
+            java.util.Arrays.fill(parentX[z], -2);
+            java.util.Arrays.fill(parentZ[z], -2);
+        }
+        ArrayDeque<int[]> queue = new ArrayDeque<>();
+        queue.add(new int[]{startX, startZ});
+        parentX[startZ][startX] = -1;
+        int[][] directions = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
+        int targetX = -1, targetZ = -1;
+        while (!queue.isEmpty()) {
+            int[] current = queue.removeFirst();
+            int x = current[0], z = current[1];
+            if ((x < minX || x > maxX || z < minZ || z > maxZ) && grid[z][x] == 0) {
+                targetX = x; targetZ = z; break;
+            }
+            for (int[] direction : directions) {
+                int nx = x + direction[0], nz = z + direction[1];
+                if (nx < 0 || nz < 0 || nx >= width || nz >= height || parentX[nz][nx] != -2) continue;
+                parentX[nz][nx] = x;
+                parentZ[nz][nx] = z;
+                queue.addLast(new int[]{nx, nz});
+            }
+        }
+        if (targetX < 0) throw new IllegalStateException("No se pudo conectar el santuario con el laberinto.");
+        int x = targetX, z = targetZ;
+        while (x >= 0 && z >= 0) {
+            grid[z][x] = 0;
+            int previousX = parentX[z][x];
+            int previousZ = parentZ[z][x];
+            if (previousX < 0 || previousZ < 0) break;
+            x = previousX; z = previousZ;
+        }
     }
 
     private record Cell(int x, int z) { }
