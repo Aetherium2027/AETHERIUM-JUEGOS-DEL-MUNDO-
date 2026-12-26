@@ -52,7 +52,8 @@ public final class AsterionCommand implements CommandExecutor {
         sender.sendMessage(ChatColor.YELLOW + "/asterion arena pos1 <id>  |  pos2 <id>");
         sender.sendMessage(ChatColor.YELLOW + "/asterion arena validar <id>  |  info <id>  |  lista");
         sender.sendMessage(ChatColor.YELLOW + "/asterion arena plan <id>");
-        sender.sendMessage(ChatColor.YELLOW + "/asterion arena construir <id> CONFIRMAR");
+        sender.sendMessage(ChatColor.YELLOW + "/asterion arena construir <id> CONFIRMAR [semilla]");
+        sender.sendMessage(ChatColor.YELLOW + "/asterion arena reanudar <id>");
         sender.sendMessage(ChatColor.GRAY + "La construcción solo coloca muros en aire; nunca reemplaza bloques existentes.");
     }
 
@@ -94,13 +95,14 @@ public final class AsterionCommand implements CommandExecutor {
             }
             if (action.equals("info")) { showInfo(sender, arena); return; }
             if (action.equals("validar")) { validateArena(sender, arena); return; }
-            if (action.equals("plan")) { showPlan(sender, arena); return; }
+            if (action.equals("plan")) { showPlan(sender, arena, parseSeed(args, 3)); return; }
+            if (action.equals("reanudar")) { resumeBuild(sender, arena); return; }
             if (action.equals("construir")) {
                 if (args.length < 4 || !args[3].equalsIgnoreCase("CONFIRMAR")) {
                     sender.sendMessage(ChatColor.YELLOW + "Revisa primero /asterion arena plan " + id);
-                    sender.sendMessage(ChatColor.RED + "Para iniciar: /asterion arena construir " + id + " CONFIRMAR"); return;
+                    sender.sendMessage(ChatColor.RED + "Para iniciar: /asterion arena construir " + id + " CONFIRMAR [semilla]"); return;
                 }
-                startBuild(sender, arena); return;
+                startBuild(sender, arena, parseSeed(args, 4)); return;
             }
             sender.sendMessage(ChatColor.RED + "Subcomando desconocido. Usa /asterion admin.");
         } catch (IllegalArgumentException | IllegalStateException exception) {
@@ -129,7 +131,19 @@ public final class AsterionCommand implements CommandExecutor {
         return MazeBuildPlan.create(arena, layout, wallHeight, tile);
     }
 
-    private void showPlan(CommandSender sender, ArenaDefinition arena) {
+    private Long parseSeed(String[] args, int index) {
+        if (args.length <= index) return null;
+        try { return Long.parseLong(args[index]); }
+        catch (NumberFormatException ex) { throw new IllegalArgumentException("La semilla debe ser un número entero de 64 bits."); }
+    }
+
+    private long chooseSeed(Long requested) {
+        if (requested != null) return requested;
+        long configured = plugin.getConfig().getLong("asterion.generation.seed", 0L);
+        return configured == 0L ? ThreadLocalRandom.current().nextLong() : configured;
+    }
+
+    private void showPlan(CommandSender sender, ArenaDefinition arena, Long requestedSeed) {
         List<String> errors = arenaValidator.validate(arena);
         if (!errors.isEmpty()) {
             sender.sendMessage(ChatColor.RED + "Corrige primero los límites de la arena:");
@@ -143,7 +157,7 @@ public final class AsterionCommand implements CommandExecutor {
         sender.sendMessage(ChatColor.YELLOW + "No se han modificado bloques. La construcción requiere confirmación.");
     }
 
-    private void startBuild(CommandSender sender, ArenaDefinition arena) {
+    private void startBuild(CommandSender sender, ArenaDefinition arena, Long requestedSeed) {
         if (!(sender instanceof Player player)) {
             sender.sendMessage(ChatColor.RED + "Por seguridad, la construcción debe iniciarla un administrador dentro del mundo."); return;
         }
@@ -169,11 +183,46 @@ public final class AsterionCommand implements CommandExecutor {
             throw new IllegalStateException("El material de muro configurado no es válido.");
         }
         int budget = plugin.getConfig().getInt("performance.generation-blocks-per-tick", 1500);
-        plugin.getMazeBuildService().start(player.getUniqueId(), world, arena.minY(), plan, material, budget,
+        plugin.getMazeBuildService().start(player.getUniqueId(), arena.id(), world, arena.minY(),\n                arena.minX(), arena.minZ(), seed, cells, plan, material, budget,
                 () -> player.sendMessage(ChatColor.GREEN + "Construcción de Asterion completada."),
                 message -> player.sendMessage(ChatColor.YELLOW + message));
         player.sendMessage(ChatColor.GOLD + "Construcción iniciada con semilla " + seed + ".");
         player.sendMessage(ChatColor.GRAY + "Solo se ocuparán bloques de aire. El suelo y los bloques existentes se conservarán.");
+    }
+
+
+    private void resumeBuild(CommandSender sender, ArenaDefinition arena) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(ChatColor.RED + "La reanudación debe ejecutarla un administrador dentro del mundo.");
+            return;
+        }
+        var pending = plugin.getMazeBuildService().pending(arena.id());
+        if (pending == null) {
+            sender.sendMessage(ChatColor.YELLOW + "No hay una construcción interrumpida registrada para esta arena.");
+            return;
+        }
+        if (!arena.isComplete() || !pending.worldName().equals(arena.worldName())
+                || pending.baseY() != arena.minY() || pending.minX() != arena.minX()
+                || pending.minZ() != arena.minZ()) {
+            sender.sendMessage(ChatColor.RED + "La selección de arena cambió desde el inicio. No se reanudará para evitar construir en coordenadas incorrectas.");
+            return;
+        }
+        World world = Bukkit.getWorld(pending.worldName());
+        if (world == null || !world.getUID().equals(player.getWorld().getUID())
+                || !world.getUID().equals(pending.worldUuid())) {
+            sender.sendMessage(ChatColor.RED + "Debes estar en el mundo original de la construcción.");
+            return;
+        }
+        MazeGenerator.MazeLayout layout = plugin.getMazeGenerator().generate(
+                pending.cells(), pending.cells(), pending.seed());
+        if (!mazeValidator.isFullyConnected(layout)) throw new IllegalStateException("El diseño guardado no supera la validación.");
+        MazeBuildPlan plan = MazeBuildPlan.create(arena, layout, pending.wallHeight(), pending.tileSize());
+        int budget = plugin.getConfig().getInt("performance.generation-blocks-per-tick", 1500);
+        plugin.getMazeBuildService().resume(player.getUniqueId(), pending, world, plan, budget,
+                () -> player.sendMessage(ChatColor.GREEN + "Construcción de Asterion reanudada y completada."),
+                message -> player.sendMessage(ChatColor.YELLOW + message));
+        player.sendMessage(ChatColor.GOLD + "Reanudación segura iniciada desde el último checkpoint.");
+        player.sendMessage(ChatColor.GRAY + "Los bloques ya colocados se respetan; los bloques que se repitan se omitirán.");
     }
 
     private void showInfo(CommandSender sender, ArenaDefinition arena) {
