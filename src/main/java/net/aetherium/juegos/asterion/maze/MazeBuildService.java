@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 
 /** Constructor incremental, reanudable y seguro frente a bloques ya existentes. */
 public final class MazeBuildService {
-    private static final int CHECKPOINT_EVERY = 128;
+    private static final int CHECKPOINT_EVERY = 2048;
     private final JavaPlugin plugin;
     private final File journalFolder;
     private final Map<UUID, BuildTask> active = new HashMap<>();
