@@ -30,4 +30,8 @@ asterion:
     cells: 62
     tile-size: 4
     seed: 0
+    floor-material: POLISHED_ANDESITE
     wall-material: STONE_BRICKS
+    gate-material: QUARTZ_BRICKS
+    sanctuary-material: POLISHED_BLACKSTONE_BRICKS
+    decoration-material: CHISELED_QUARTZ_BLOCK
