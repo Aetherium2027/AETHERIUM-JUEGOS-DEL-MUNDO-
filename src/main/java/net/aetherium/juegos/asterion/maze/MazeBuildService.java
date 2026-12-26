@@ -38,7 +38,7 @@ public final class MazeBuildService {
         if (!file.isFile()) return null;
         YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
         try {
-            if (yaml.getInt("format-version", 0) != 2) throw new IllegalStateException("Versión de diario no compatible.");
+            if (yaml.getInt("format-version", 0) != 3) throw new IllegalStateException("Versión de diario no compatible.");
             MazeBuildPlan.Materials materials = new MazeBuildPlan.Materials(
                     requiredMaterial(yaml.getString("materials.floor")),
                     requiredMaterial(yaml.getString("materials.wall")),
@@ -223,7 +223,7 @@ public final class MazeBuildService {
         private void persist() {
             if (persistenceFailed) return;
             YamlConfiguration yaml = new YamlConfiguration();
-            yaml.set("format-version", 2);
+            yaml.set("format-version", 3);
             yaml.set("arena-id", arenaId);
             yaml.set("world-uuid", world.getUID().toString());
             yaml.set("world-name", world.getName());
