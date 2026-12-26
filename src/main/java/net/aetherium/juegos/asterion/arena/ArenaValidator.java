@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class ArenaValidator {
-    public static final long MAX_VOLUME = 2_000_000L;
+    public static final long MAX_VOLUME = 10_000_000L;
 
     public List<String> validate(ArenaDefinition arena) {
         List<String> errors = new ArrayList<>();
