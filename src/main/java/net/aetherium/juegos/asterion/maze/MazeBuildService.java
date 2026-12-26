@@ -86,6 +86,12 @@ public final class MazeBuildService {
                                     int blocksPerTick, Runnable onComplete, Consumer<String> onProgress) {
         if (active.containsKey(owner)) throw new IllegalStateException("Ya hay una construcción activa para este administrador.");
         validateBudget(blocksPerTick);
+        if (pending.prismIndex() < 0 || pending.prismIndex() > plan.walls().size()
+                || pending.localX() < 0 || pending.localX() > pending.tileSize()
+                || pending.localZ() < 0 || pending.localZ() > pending.tileSize()
+                || pending.yOffset() < 0 || pending.yOffset() >= pending.wallHeight()) {
+            throw new IllegalStateException("El cursor del diario está fuera de rango. No se reanudará.");
+        }
         if (!world.getUID().equals(pending.worldUuid())) throw new IllegalArgumentException("El mundo no coincide con el diario.");
         Material material = Material.matchMaterial(pending.material());
         if (material == null || !material.isBlock() || material == Material.AIR) {
@@ -174,6 +180,7 @@ public final class MazeBuildService {
             }
             if (prismIndex >= plan.walls().size()) {
                 persist();
+                if (persistenceFailed) return;
                 synchronized (MazeBuildService.this) { active.remove(owner); }
                 super.cancel();
                 if (!journalFile(arenaId).delete()) plugin.getLogger().warning("No se pudo eliminar el diario completado de " + arenaId);
