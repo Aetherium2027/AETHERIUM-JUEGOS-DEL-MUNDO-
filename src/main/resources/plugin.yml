@@ -1,0 +1,21 @@
+name: AetheriumJuegosDelMundo
+version: '${version}'
+main: net.aetherium.juegos.AetheriumJuegosPlugin
+api-version: '1.21'
+authors: [Aetherium]
+description: Plataforma modular de minijuegos del mundo de AETHERIUM.
+commands:
+  juegos:
+    description: Información y acceso a los minijuegos de AETHERIUM.
+    usage: /juegos ayuda
+    aliases: [minijuegos]
+  asterion:
+    description: Comandos del Laberinto del Minotauro.
+    usage: /asterion ayuda
+permissions:
+  aetherium.juegos.play:
+    description: Permite utilizar los comandos de jugador de minijuegos.
+    default: true
+  aetherium.juegos.admin:
+    description: Permite administrar los minijuegos.
+    default: op
