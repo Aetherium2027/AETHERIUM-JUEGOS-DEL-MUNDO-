@@ -159,7 +159,7 @@ public final class MazeBuildService {
                 int z = prism.minZ() + localZ;
                 int y = prism.minY() + yOffset;
                 if (!world.isChunkLoaded(x >> 4, z >> 4)) {
-                    persist();
+                    if (sinceCheckpoint > 0) persist();
                     if (System.currentTimeMillis() - lastNotice > 5000L) {
                         lastNotice = System.currentTimeMillis();
                         onProgress.accept("Construcción pausada: carga los chunks del área. Diario guardado; no se forzará su carga.");
