@@ -62,7 +62,7 @@ public final class AsterionCommand implements CommandExecutor {
             sender.sendMessage(ChatColor.RED + "No tienes permiso para administrar arenas."); return;
         }
         if (args.length < 2) {
-            sender.sendMessage(ChatColor.YELLOW + "Uso: /asterion arena <crear|pos1|pos2|validar|info|lista|plan|construir> [id]"); return;
+            sender.sendMessage(ChatColor.YELLOW + "Uso: /asterion arena <crear|pos1|pos2|validar|info|lista|plan|construir|reanudar> [id]"); return;
         }
         String action = args[1].toLowerCase(Locale.ROOT);
         if (action.equals("lista")) {
@@ -118,16 +118,6 @@ public final class AsterionCommand implements CommandExecutor {
             sender.sendMessage(ChatColor.RED + "Arena no válida:");
             errors.forEach(error -> sender.sendMessage(ChatColor.GRAY + "• " + error));
         }
-    }
-
-    private MazeBuildPlan createPlan(ArenaDefinition arena) {
-        int cells = plugin.getConfig().getInt("asterion.generation.cells", 62);
-        int tile = plugin.getConfig().getInt("asterion.generation.tile-size", 4);
-        int wallHeight = plugin.getConfig().getInt("asterion.arena.wall-height", 30);
-        long seed = chooseSeed(requestedSeed);
-        MazeGenerator.MazeLayout layout = plugin.getMazeGenerator().generate(cells, cells, seed);
-        if (!mazeValidator.isFullyConnected(layout)) throw new IllegalStateException("El generador produjo un laberinto no conectado.");
-        return MazeBuildPlan.create(arena, layout, wallHeight, tile);
     }
 
     private Long parseSeed(String[] args, int index) {
