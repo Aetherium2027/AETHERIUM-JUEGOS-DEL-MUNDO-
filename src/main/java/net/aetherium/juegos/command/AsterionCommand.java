@@ -132,6 +132,23 @@ public final class AsterionCommand implements CommandExecutor {
         return configured == 0L ? ThreadLocalRandom.current().nextLong() : configured;
     }
 
+    private MazeBuildPlan.Materials buildMaterials() {
+        return new MazeBuildPlan.Materials(
+                configuredMaterial("asterion.generation.floor-material", "POLISHED_ANDESITE"),
+                configuredMaterial("asterion.generation.wall-material", "STONE_BRICKS"),
+                configuredMaterial("asterion.generation.gate-material", "QUARTZ_BRICKS"),
+                configuredMaterial("asterion.generation.sanctuary-material", "POLISHED_BLACKSTONE_BRICKS"),
+                configuredMaterial("asterion.generation.decoration-material", "CHISELED_QUARTZ_BLOCK"));
+    }
+
+    private Material configuredMaterial(String path, String fallback) {
+        Material material = Material.matchMaterial(plugin.getConfig().getString(path, fallback));
+        if (material == null || !material.isBlock() || material.isAir()) {
+            throw new IllegalStateException("Material inválido en " + path + ".");
+        }
+        return material;
+    }
+
     private void showPlan(CommandSender sender, ArenaDefinition arena, Long requestedSeed) {
         List<String> errors = arenaValidator.validate(arena);
         if (!errors.isEmpty()) {
@@ -142,13 +159,13 @@ public final class AsterionCommand implements CommandExecutor {
         int cells = plugin.getConfig().getInt("asterion.generation.cells", 62);
         MazeGenerator.MazeLayout layout = plugin.getMazeGenerator().generate(cells, cells, seed);
         if (!mazeValidator.isFullyConnected(layout)) throw new IllegalStateException("El generador produjo un laberinto no conectado.");
-        MazeBuildPlan plan = MazeBuildPlan.create(arena, layout,
+        MazeBuildPlan plan = MazeBuildPlan.create(arena, layout, arena.minY(),
                 plugin.getConfig().getInt("asterion.arena.wall-height", 30),
-                plugin.getConfig().getInt("asterion.generation.tile-size", 4));
+                plugin.getConfig().getInt("asterion.generation.tile-size", 4), buildMaterials());
         sender.sendMessage(ChatColor.GOLD + "PLAN DE ASTERION — " + arena.id());
         sender.sendMessage(ChatColor.YELLOW + "Semilla exacta: " + seed + " (úsala al construir para reproducir este plano).");
-        sender.sendMessage(ChatColor.GRAY + "Prismas de muro: " + plan.walls().size());
-        sender.sendMessage(ChatColor.GRAY + "Bloques de muro previstos: " + plan.blockCount());
+        sender.sendMessage(ChatColor.GRAY + "Prismas totales: " + plan.prisms().size() + " (prismas de muro: " + plan.wallPrismCount() + ")");
+        sender.sendMessage(ChatColor.GRAY + "Bloques previstos en total (suelo, muros y estructuras): " + plan.blockCount());
         sender.sendMessage(ChatColor.GRAY + "Altura: " + plan.wallHeight() + " | Celda: " + plan.tileSize() + "x" + plan.tileSize());
         sender.sendMessage(ChatColor.YELLOW + "No se han modificado bloques. La construcción requiere confirmación.");
     }
@@ -172,14 +189,10 @@ public final class AsterionCommand implements CommandExecutor {
         int height = plugin.getConfig().getInt("asterion.arena.wall-height", 30);
         MazeGenerator.MazeLayout layout = plugin.getMazeGenerator().generate(cells, cells, seed);
         if (!mazeValidator.isFullyConnected(layout)) throw new IllegalStateException("El laberinto no superó la validación de conectividad.");
-        MazeBuildPlan plan = MazeBuildPlan.create(arena, layout, height, tile);
-        Material material = Material.matchMaterial(plugin.getConfig().getString("asterion.generation.wall-material", "STONE_BRICKS"));
-        if (material == null || !material.isBlock() || material == Material.AIR) {
-            throw new IllegalStateException("El material de muro configurado no es válido.");
-        }
+        MazeBuildPlan plan = MazeBuildPlan.create(arena, layout, arena.minY(), height, tile, buildMaterials());
         int budget = plugin.getConfig().getInt("performance.generation-blocks-per-tick", 1500);
         plugin.getMazeBuildService().start(player.getUniqueId(), arena.id(), world, arena.minY(),
-                arena.minX(), arena.minZ(), seed, cells, plan, material, budget,
+                arena.minX(), arena.minZ(), seed, cells, plan, budget,
                 () -> player.sendMessage(ChatColor.GREEN + "Construcción de Asterion completada."),
                 message -> player.sendMessage(ChatColor.YELLOW + message));
         player.sendMessage(ChatColor.GOLD + "Construcción iniciada con semilla " + seed + ".");
@@ -212,7 +225,7 @@ public final class AsterionCommand implements CommandExecutor {
         MazeGenerator.MazeLayout layout = plugin.getMazeGenerator().generate(
                 pending.cells(), pending.cells(), pending.seed());
         if (!mazeValidator.isFullyConnected(layout)) throw new IllegalStateException("El diseño guardado no supera la validación.");
-        MazeBuildPlan plan = MazeBuildPlan.create(arena, layout, pending.wallHeight(), pending.tileSize());
+        MazeBuildPlan plan = MazeBuildPlan.create(arena, layout, pending.baseY(), pending.wallHeight(), pending.tileSize(), pending.materials());
         int budget = plugin.getConfig().getInt("performance.generation-blocks-per-tick", 1500);
         plugin.getMazeBuildService().resume(player.getUniqueId(), pending, world, plan, budget,
                 () -> player.sendMessage(ChatColor.GREEN + "Construcción de Asterion reanudada y completada."),
