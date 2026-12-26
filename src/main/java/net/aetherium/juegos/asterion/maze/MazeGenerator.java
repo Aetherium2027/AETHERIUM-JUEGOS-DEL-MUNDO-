@@ -60,6 +60,19 @@ public final class MazeGenerator {
             stack.push(new Cell(nx, nz));
         }
 
+        // Accesos exteriores: entrada norte y salida sur.
+        grid[0][1] = 0;
+        grid[depth - 1][width - 2] = 0;
+
+        // Santuario central abierto de 9x9 celdas lógicas (36x36 bloques con tile-size 4).
+        int centerX = width / 2;
+        int centerZ = depth / 2;
+        for (int z = centerZ - 4; z <= centerZ + 4; z++) {
+            for (int x = centerX - 4; x <= centerX + 4; x++) {
+                grid[z][x] = 0;
+            }
+        }
+
         return new MazeLayout(grid, cellsWide, cellsDeep, seed);
     }
 
