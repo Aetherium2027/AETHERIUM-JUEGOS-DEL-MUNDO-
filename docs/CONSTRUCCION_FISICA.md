@@ -1,20 +1,29 @@
 # Construcción física y recuperación de Asterion
 
-La construcción actual crea únicamente los muros verticales del laberinto. Esta fase incorpora recuperación persistente para que una interrupción no obligue a empezar desde cero.
+El constructor genera el suelo, los muros, las entradas, el santuario central y sus elementos decorativos. La construcción es incremental y utiliza un diario persistente para permitir reanudación manual tras una interrupción.
 
 ## Preparación
 
 1. Crea el registro: `/asterion arena crear asterion`.
 2. Marca las esquinas opuestas con `/asterion arena pos1 asterion` y `/asterion arena pos2 asterion`.
-3. La base debe medir exactamente 500x500 bloques con la configuración predeterminada. La altura seleccionada debe incluir el suelo y al menos 30 bloques por encima.
+3. La huella predeterminada debe medir exactamente 500x500 bloques. La esquina inferior define el nivel de referencia: el piso generado queda un bloque por encima y los muros comienzan otro bloque más arriba. Reserva altura suficiente para los 30 bloques de muro.
 4. Ejecuta `/asterion arena validar asterion`.
-5. Genera el plano con `/asterion arena plan asterion`. El comando muestra una semilla reproducible.
-6. Inicia con `/asterion arena construir asterion CONFIRMAR <semilla>`, usando exactamente la semilla mostrada por el plano.
+5. Genera el plano con `/asterion arena plan asterion`. Guarda la semilla exacta que muestra.
+6. Inicia con `/asterion arena construir asterion CONFIRMAR <semilla>`, usando exactamente la semilla del plano.
+
+## Estructuras de esta fase
+
+- Piso continuo de 500x500 bloques, colocado en aire por encima del nivel de referencia.
+- Laberinto DFS determinista con muros de 30 bloques de alto.
+- Acceso de entrada al norte y salida al sur, con arcos de piedra clara.
+- Santuario central abierto de 36x36 bloques, integrado en el trazado lógico.
+- Altar central, obelisco y cuatro monolitos decorativos en las esquinas del santuario.
+- Materiales configurables en `asterion.generation`: `floor-material`, `wall-material`, `gate-material`, `sanctuary-material` y `decoration-material`.
 
 ## Recuperación segura
 
 - Cada arena mantiene un diario YAML en `plugins/AetheriumJuegosDelMundo/build-journals/<arena>.yml`.
-- El diario registra mundo (UUID), límites de origen, semilla, parámetros del generador, material y cursor de construcción.
+- El diario registra mundo (UUID), límites de origen, semilla, parámetros del generador, materiales y cursor de construcción.
 - Se guarda un checkpoint cada 128 bloques procesados, al pausar por chunks descargados y al deshabilitar el plugin.
 - La escritura usa archivo temporal y reemplazo atómico cuando el sistema de archivos lo permite.
 - Tras reiniciar, un administrador debe entrar al mundo original y ejecutar `/asterion arena reanudar <id>`.
@@ -22,20 +31,15 @@ La construcción actual crea únicamente los muros verticales del laberinto. Est
 - Si el servidor cayó entre checkpoints, se vuelven a recorrer algunos bloques. Como el constructor solo coloca en aire, los bloques ya colocados se omiten y no se reemplazan.
 - El diario se elimina únicamente al terminar correctamente la construcción.
 
-No borres ni edites manualmente el diario. Si el archivo está dañado o la arena cambió, el plugin se niega a reanudar para evitar construir en coordenadas incorrectas. Haz copia de seguridad del mundo y de la carpeta del plugin antes de operaciones grandes.
+No borres ni edites manualmente el diario. Si está dañado o la arena cambió, el plugin se niega a reanudar para evitar construir en coordenadas incorrectas. Haz copia de seguridad del mundo y de la carpeta del plugin antes de operaciones grandes.
 
-## Protecciones actuales
+## Protecciones y límites
 
 - Construcción incremental por lotes, con límite configurable por tick.
 - Solo se coloca material configurado en bloques de aire; nunca se reemplazan bloques existentes.
 - No se fuerza la carga de chunks. Si el siguiente bloque cae en un chunk descargado, la tarea pausa y conserva el diario.
 - La huella X/Z está limitada a la selección registrada.
-- La conectividad del laberinto se valida antes de construir.
-- Las semillas mostradas en el plano pueden pasarse al comando de construcción para generar exactamente el mismo trazado.
-
-## Limitaciones de esta fase
-
-- La recuperación reanuda el trabajo de muros; todavía no existe rollback automático de los bloques ya colocados.
-- Los bloques no aire se omiten y se cuentan como protegidos. La construcción puede quedar visualmente incompleta si hay estructuras dentro del volumen.
-- Todavía no se construyen suelo, salida, santuario, atajos, escondites ni decoraciones.
-- No hay partidas públicas ni IA del Minotauro en esta versión.
+- La conectividad se valida antes de construir.
+- Los bloques no aire se omiten y se cuentan como protegidos. Si el terreno ocupa el volumen previsto para el piso o hay estructuras dentro del laberinto, pueden quedar zonas sin completar.
+- La recuperación reanuda el trabajo; no realiza rollback automático de los bloques ya colocados.
+- Esta fase todavía no incluye atajos dinámicos, escondites elevados, IA del Minotauro ni partidas públicas.
