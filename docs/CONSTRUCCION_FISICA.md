@@ -24,7 +24,7 @@ El constructor genera el suelo, los muros, las entradas, el santuario central y 
 
 - Cada arena mantiene un diario YAML en `plugins/AetheriumJuegosDelMundo/build-journals/<arena>.yml`.
 - El diario registra mundo (UUID), límites de origen, semilla, parámetros del generador, materiales y cursor de construcción.
-- Se guarda un checkpoint cada 128 bloques procesados, al pausar por chunks descargados y al deshabilitar el plugin.
+- Se guarda un checkpoint cada 2048 bloques procesados, al pausar por chunks descargados y al deshabilitar el plugin.
 - La escritura usa archivo temporal y reemplazo atómico cuando el sistema de archivos lo permite.
 - Tras reiniciar, un administrador debe entrar al mundo original y ejecutar `/asterion arena reanudar <id>`.
 - Antes de reanudar se comprueba que el mundo y el origen de la arena coincidan con el diario.
