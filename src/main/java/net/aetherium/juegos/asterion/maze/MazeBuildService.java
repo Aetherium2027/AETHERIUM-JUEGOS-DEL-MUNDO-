@@ -45,11 +45,24 @@ public final class MazeBuildService {
                     requiredMaterial(yaml.getString("materials.gate")),
                     requiredMaterial(yaml.getString("materials.sanctuary")),
                     requiredMaterial(yaml.getString("materials.decoration")));
-            return new PendingBuild(yaml.getString("arena-id"),
-                    UUID.fromString(yaml.getString("world-uuid")), yaml.getString("world-name"),
+            String storedArenaId = yaml.getString("arena-id");
+            String worldName = yaml.getString("world-name");
+            if (storedArenaId == null || !storedArenaId.equalsIgnoreCase(arenaId)
+                    || worldName == null || worldName.isBlank()) {
+                throw new IllegalStateException("Identidad de arena o mundo ausente en el diario.");
+            }
+            int cells = yaml.getInt("cells");
+            int tileSize = yaml.getInt("tile-size");
+            int wallHeight = yaml.getInt("wall-height");
+            if (cells < 2 || cells > 250 || tileSize < 1 || tileSize > 8
+                    || wallHeight < 3 || wallHeight > 64) {
+                throw new IllegalStateException("Parámetros fuera de rango en el diario.");
+            }
+            return new PendingBuild(storedArenaId,
+                    UUID.fromString(yaml.getString("world-uuid")), worldName,
                     yaml.getInt("base-y"), yaml.getInt("min-x"), yaml.getInt("min-z"),
-                    yaml.getLong("seed"), yaml.getInt("cells"), yaml.getInt("tile-size"),
-                    yaml.getInt("wall-height"), materials, yaml.getInt("prism-index"),
+                    yaml.getLong("seed"), cells, tileSize,
+                    wallHeight, materials, yaml.getInt("prism-index"),
                     yaml.getInt("local-x"), yaml.getInt("local-z"), yaml.getInt("y-offset"),
                     yaml.getLong("placed"), yaml.getLong("skipped"));
         } catch (RuntimeException ex) {
