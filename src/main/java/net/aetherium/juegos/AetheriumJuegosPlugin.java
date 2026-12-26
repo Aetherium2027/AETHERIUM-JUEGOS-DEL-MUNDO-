@@ -1,6 +1,7 @@
 package net.aetherium.juegos;
 
 import net.aetherium.juegos.asterion.arena.ArenaRegistry;
+import net.aetherium.juegos.asterion.maze.MazeBuildService;
 import net.aetherium.juegos.asterion.maze.MazeGenerator;
 import net.aetherium.juegos.command.AsterionCommand;
 import net.aetherium.juegos.command.JuegosCommand;
@@ -12,16 +13,18 @@ import java.util.Objects;
 public final class AetheriumJuegosPlugin extends JavaPlugin {
     private MazeGenerator mazeGenerator;
     private ArenaRegistry arenaRegistry;
+    private MazeBuildService mazeBuildService;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         this.mazeGenerator = new MazeGenerator();
         this.arenaRegistry = new ArenaRegistry(this);
+        this.mazeBuildService = new MazeBuildService(this);
 
         registerCommand("juegos", new JuegosCommand(this));
         registerCommand("asterion", new AsterionCommand(this));
-        getLogger().info("AETHERIUM Juegos del Mundo habilitado. Asterion está en desarrollo.");
+        getLogger().info("AETHERIUM Juegos del Mundo habilitado. Asterion continúa en desarrollo.");
     }
 
     private void registerCommand(String name, org.bukkit.command.CommandExecutor executor) {
@@ -30,16 +33,13 @@ public final class AetheriumJuegosPlugin extends JavaPlugin {
         command.setExecutor(executor);
     }
 
-    public ArenaRegistry getArenaRegistry() {
-        return arenaRegistry;
-    }
-
-    public MazeGenerator getMazeGenerator() {
-        return mazeGenerator;
-    }
+    public ArenaRegistry getArenaRegistry() { return arenaRegistry; }
+    public MazeGenerator getMazeGenerator() { return mazeGenerator; }
+    public MazeBuildService getMazeBuildService() { return mazeBuildService; }
 
     @Override
     public void onDisable() {
-        getLogger().info("AETHERIUM Juegos del Mundo deshabilitado.");
+        if (mazeBuildService != null) mazeBuildService.cancelAll();
+        getLogger().warning("AETHERIUM Juegos del Mundo deshabilitado. Las construcciones activas se han detenido; si el servidor se apagó durante una construcción, revisa el área antes de reanudar.");
     }
 }
