@@ -1,0 +1,26 @@
+# Configuración global de AETHERIUM Juegos del Mundo.
+locale: es_ES
+debug: false
+
+performance:
+  # Límite inicial conservador. Se ajustará con pruebas reales en el servidor.
+  generation-blocks-per-tick: 1500
+  max-queued-generation-tasks: 4
+
+asterion:
+  enabled: true
+  arena:
+    default-id: asterion
+    width: 500
+    depth: 500
+    wall-height: 30
+    corridor-width: 5
+    preparation-seconds: 420
+    hunt-seconds: 3600
+    final-rage-seconds: 300
+    eternal-hunt: true
+  rewards:
+    provider: none
+    escape-base: 30
+    first-escape-bonus: 2
+    second-escape-bonus: 1
