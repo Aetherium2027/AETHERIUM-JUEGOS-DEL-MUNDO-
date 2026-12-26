@@ -4,6 +4,7 @@ import net.aetherium.juegos.asterion.arena.ArenaDefinition;
 import org.bukkit.Material;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /** Plan determinista de terreno, muros y estructuras de Asterion. No modifica el mundo. */
@@ -93,6 +94,20 @@ public final class MazeBuildPlan {
                     materials.gate(), "corona");
         }
 
+        // Agrupa los prismas por chunk y recorre filas en serpentina para que el administrador
+        // pueda mantener cargada la zona activa sin cargar toda la arena a la vez.
+        prisms.sort(Comparator
+                .comparingInt((BlockPrism p) -> Math.floorDiv(p.minX(), 16))
+                .thenComparingInt(p -> {
+                    int chunkX = Math.floorDiv(p.minX(), 16);
+                    int chunkZ = Math.floorDiv(p.minZ(), 16);
+                    return Math.floorMod(chunkX, 2) == 0 ? chunkZ : -chunkZ;
+                })
+                .thenComparingInt(BlockPrism::minY)
+                .thenComparingInt(BlockPrism::minZ)
+                .thenComparingInt(BlockPrism::minX)
+                .thenComparing(BlockPrism::label));
+
         return new MazeBuildPlan(prisms, wallHeight, tileSize, blocks, wallCount, materials);
     }
 
@@ -108,7 +123,20 @@ public final class MazeBuildPlan {
 
     private static long add(List<BlockPrism> prisms, int x, int y, int z,
                             int sizeX, int sizeY, int sizeZ, Material material, String label) {
-        prisms.add(new BlockPrism(x, y, z, sizeX, sizeY, sizeZ, material, label));
+        int endX = x + sizeX;
+        int endZ = z + sizeZ;
+        for (int sliceX = x; sliceX < endX; ) {
+            int nextChunkX = (Math.floorDiv(sliceX, 16) + 1) * 16;
+            int sliceSizeX = Math.min(endX, nextChunkX) - sliceX;
+            for (int sliceZ = z; sliceZ < endZ; ) {
+                int nextChunkZ = (Math.floorDiv(sliceZ, 16) + 1) * 16;
+                int sliceSizeZ = Math.min(endZ, nextChunkZ) - sliceZ;
+                prisms.add(new BlockPrism(sliceX, y, sliceZ, sliceSizeX, sizeY,
+                        sliceSizeZ, material, label));
+                sliceZ += sliceSizeZ;
+            }
+            sliceX += sliceSizeX;
+        }
         return (long) sizeX * sizeY * sizeZ;
     }
 
