@@ -177,8 +177,7 @@ public final class AsterionCommand implements CommandExecutor {
             sender.sendMessage(ChatColor.RED + "Debes estar dentro del mismo mundo de la arena para construir."); return;
         }
         int cells = plugin.getConfig().getInt("asterion.generation.cells", 62);
-        long seed = plugin.getConfig().getLong("asterion.generation.seed", 0L);
-        if (seed == 0L) seed = ThreadLocalRandom.current().nextLong();
+        long seed = chooseSeed(requestedSeed);
         int tile = plugin.getConfig().getInt("asterion.generation.tile-size", 4);
         int height = plugin.getConfig().getInt("asterion.arena.wall-height", 30);
         MazeGenerator.MazeLayout layout = plugin.getMazeGenerator().generate(cells, cells, seed);
