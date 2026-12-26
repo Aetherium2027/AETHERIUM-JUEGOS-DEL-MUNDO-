@@ -46,14 +46,14 @@ public final class MazeBuildPlan {
             throw new IllegalArgumentException("La base debe medir exactamente " + requiredWidth + "x" + requiredDepth
                     + " bloques para este laberinto.");
         }
-        if (arena.minY() != baseY || arena.maxY() - baseY < wallHeight) {
+        if (arena.minY() != baseY || arena.maxY() - baseY < wallHeight + 1) {
             throw new IllegalArgumentException("La selección necesita suelo en Y=" + baseY
                     + " y al menos " + wallHeight + " bloques libres por encima.");
         }
 
         List<BlockPrism> prisms = new ArrayList<>();
         long blocks = 0;
-        blocks += add(prisms, arena.minX(), baseY, arena.minZ(), requiredWidth, 1,
+        blocks += add(prisms, arena.minX(), baseY + 1, arena.minZ(), requiredWidth, 1,
                 requiredDepth, materials.floor(), "suelo");
 
         int wallCount = 0;
@@ -62,22 +62,22 @@ public final class MazeBuildPlan {
                 if (!layout.isWall(gx, gz)) continue;
                 int minX = arena.minX() + gx * tileSize;
                 int minZ = arena.minZ() + gz * tileSize;
-                blocks += add(prisms, minX, baseY + 1, minZ, tileSize, wallHeight,
+                blocks += add(prisms, minX, baseY + 2, minZ, tileSize, wallHeight,
                         tileSize, materials.wall(), "muro");
                 wallCount++;
             }
         }
 
-        blocks += addGate(prisms, arena.minX() + tileSize, baseY, arena.minZ(),
+        blocks += addGate(prisms, arena.minX() + tileSize, baseY + 1, arena.minZ(),
                 tileSize, materials.gate(), "entrada");
-        blocks += addGate(prisms, arena.minX() + (layout.width() - 2) * tileSize, baseY,
+        blocks += addGate(prisms, arena.minX() + (layout.width() - 2) * tileSize, baseY + 1,
                 arena.minZ() + (layout.depth() - 1) * tileSize, tileSize, materials.gate(), "salida");
 
         int centerX = arena.minX() + (layout.width() / 2) * tileSize;
         int centerZ = arena.minZ() + (layout.depth() / 2) * tileSize;
-        blocks += add(prisms, centerX - 2, baseY + 1, centerZ - 2, 5, 1, 5,
+        blocks += add(prisms, centerX - 2, baseY + 2, centerZ - 2, 5, 1, 5,
                 materials.sanctuary(), "altar");
-        blocks += add(prisms, centerX - 1, baseY + 2, centerZ - 1, 3, 4, 3,
+        blocks += add(prisms, centerX - 1, baseY + 3, centerZ - 1, 3, 4, 3,
                 materials.decoration(), "obelisco");
         int sanctuaryRadius = 18;
         int[][] corners = {
@@ -87,9 +87,9 @@ public final class MazeBuildPlan {
                 {centerX + sanctuaryRadius - 4, centerZ + sanctuaryRadius - 4}
         };
         for (int[] corner : corners) {
-            blocks += add(prisms, corner[0], baseY + 1, corner[1], 2, 5, 2,
+            blocks += add(prisms, corner[0], baseY + 2, corner[1], 2, 5, 2,
                     materials.decoration(), "monolito");
-            blocks += add(prisms, corner[0], baseY + 6, corner[1], 2, 1, 2,
+            blocks += add(prisms, corner[0], baseY + 7, corner[1], 2, 1, 2,
                     materials.gate(), "corona");
         }
 
@@ -100,9 +100,9 @@ public final class MazeBuildPlan {
                                 int tile, Material material, String label) {
         long blocks = 0;
         int postHeight = 5;
-        blocks += add(prisms, x, baseY + 1, z + 1, 1, postHeight, 1, material, label + "-pilar");
-        blocks += add(prisms, x + tile - 1, baseY + 1, z + 1, 1, postHeight, 1, material, label + "-pilar");
-        blocks += add(prisms, x, baseY + postHeight + 1, z + 1, tile, 1, 1, material, label + "-dintel");
+        blocks += add(prisms, x, baseY + 2, z + 1, 1, postHeight, 1, material, label + "-pilar");
+        blocks += add(prisms, x + tile - 1, baseY + 2, z + 1, 1, postHeight, 1, material, label + "-pilar");
+        blocks += add(prisms, x, baseY + postHeight + 2, z + 1, tile, 1, 1, material, label + "-dintel");
         return blocks;
     }
 
