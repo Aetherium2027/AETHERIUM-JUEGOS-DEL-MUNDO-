@@ -79,8 +79,16 @@ public final class ArenaRegistry {
             String world = data.getString("world");
             if (world != null) {
                 // Se reconstruyen las esquinas usando setters que mantienen la coherencia del mundo.
-                int[] a = {data.getInt("pos1.x"), data.getInt("pos1.y"), data.getInt("pos1.z")};
-                int[] b = {data.getInt("pos2.x"), data.getInt("pos2.y"), data.getInt("pos2.z")};
+                Integer[] a = {
+                        data.contains("pos1.x") ? data.getInt("pos1.x") : null,
+                        data.contains("pos1.y") ? data.getInt("pos1.y") : null,
+                        data.contains("pos1.z") ? data.getInt("pos1.z") : null
+                };
+                Integer[] b = {
+                        data.contains("pos2.x") ? data.getInt("pos2.x") : null,
+                        data.contains("pos2.y") ? data.getInt("pos2.y") : null,
+                        data.contains("pos2.z") ? data.getInt("pos2.z") : null
+                };
                 arena.load(world, a, b);
             }
             arenas.put(normalize(id), arena);
