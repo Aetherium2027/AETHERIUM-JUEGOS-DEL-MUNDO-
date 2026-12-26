@@ -78,6 +78,7 @@ public final class MazeBuildService {
         BuildTask task = new BuildTask(owner, arenaId, world, baseY, minX, minZ, seed, cells,
                 plan, wallMaterial, blocksPerTick, 0, 0, 0, 0, 0, 0, onComplete, onProgress);
         task.persist();
+        if (task.persistenceFailed) throw new IllegalStateException("No se pudo crear el diario; construcción cancelada.");
         active.put(owner, task);
         task.runTaskTimer(plugin, 1L, 1L);
     }
@@ -87,8 +88,8 @@ public final class MazeBuildService {
         if (active.containsKey(owner)) throw new IllegalStateException("Ya hay una construcción activa para este administrador.");
         validateBudget(blocksPerTick);
         if (pending.prismIndex() < 0 || pending.prismIndex() > plan.walls().size()
-                || pending.localX() < 0 || pending.localX() > pending.tileSize()
-                || pending.localZ() < 0 || pending.localZ() > pending.tileSize()
+                || pending.localX() < 0 || pending.localX() >= pending.tileSize()
+                || pending.localZ() < 0 || pending.localZ() >= pending.tileSize()
                 || pending.yOffset() < 0 || pending.yOffset() >= pending.wallHeight()) {
             throw new IllegalStateException("El cursor del diario está fuera de rango. No se reanudará.");
         }
@@ -103,6 +104,7 @@ public final class MazeBuildService {
                 pending.yOffset(), pending.placed(), pending.skipped(), onComplete, onProgress);
         active.put(owner, task);
         task.persist();
+        if (task.persistenceFailed) throw new IllegalStateException("No se pudo actualizar el diario; reanudación cancelada.");
         task.runTaskTimer(plugin, 1L, 1L);
     }
 
