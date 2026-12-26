@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.SplittableRandom;
 
 /**
- * Generador lógico determinista de un laberinto perfecto mediante DFS iterativo.
+ * Generador lógico determinista DFS con accesos exteriores y santuario central conectado.
  * Devuelve una matriz donde 1 representa muro y 0 representa paso.
  * No toca el mundo Bukkit: la colocación física se realizará en un servicio por lotes.
  */
