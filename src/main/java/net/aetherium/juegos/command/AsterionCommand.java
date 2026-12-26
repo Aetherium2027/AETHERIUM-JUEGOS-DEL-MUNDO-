@@ -54,7 +54,7 @@ public final class AsterionCommand implements CommandExecutor {
         sender.sendMessage(ChatColor.YELLOW + "/asterion arena plan <id>");
         sender.sendMessage(ChatColor.YELLOW + "/asterion arena construir <id> CONFIRMAR [semilla]");
         sender.sendMessage(ChatColor.YELLOW + "/asterion arena reanudar <id>");
-        sender.sendMessage(ChatColor.GRAY + "La construcción solo coloca muros en aire; nunca reemplaza bloques existentes.");
+        sender.sendMessage(ChatColor.GRAY + "La construcción coloca suelo, muros y estructuras solo en aire; nunca reemplaza bloques existentes.");
     }
 
     private void arena(CommandSender sender, String[] args) {
