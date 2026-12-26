@@ -47,8 +47,8 @@ public final class MazeBuildPlan {
                     + " bloques para este laberinto.");
         }
         if (arena.minY() != baseY || arena.maxY() - baseY < wallHeight + 1) {
-            throw new IllegalArgumentException("La selección necesita suelo en Y=" + baseY
-                    + " y al menos " + wallHeight + " bloques libres por encima.");
+            throw new IllegalArgumentException("La selección necesita el suelo de referencia en Y=" + baseY
+                    + " y al menos " + wallHeight + " bloques de muro sobre el piso generado en Y=" + (baseY + 1) + ".");
         }
 
         List<BlockPrism> prisms = new ArrayList<>();
@@ -68,9 +68,9 @@ public final class MazeBuildPlan {
             }
         }
 
-        blocks += addGate(prisms, arena.minX() + tileSize, baseY + 1, arena.minZ(),
+        blocks += addGate(prisms, arena.minX() + tileSize, baseY, arena.minZ(),
                 tileSize, materials.gate(), "entrada");
-        blocks += addGate(prisms, arena.minX() + (layout.width() - 2) * tileSize, baseY + 1,
+        blocks += addGate(prisms, arena.minX() + (layout.width() - 2) * tileSize, baseY,
                 arena.minZ() + (layout.depth() - 1) * tileSize, tileSize, materials.gate(), "salida");
 
         int centerX = arena.minX() + (layout.width() / 2) * tileSize;
