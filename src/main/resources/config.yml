@@ -24,3 +24,10 @@ asterion:
     escape-base: 30
     first-escape-bonus: 2
     second-escape-bonus: 1
+
+  generation:
+    # 62 celdas producen una cuadrícula física de 125x125; con tile-size 4 ocupa 500x500.
+    cells: 62
+    tile-size: 4
+    seed: 0
+    wall-material: STONE_BRICKS
