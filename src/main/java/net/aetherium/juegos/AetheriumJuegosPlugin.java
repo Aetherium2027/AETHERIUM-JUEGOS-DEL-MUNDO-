@@ -40,6 +40,6 @@ public final class AetheriumJuegosPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         if (mazeBuildService != null) mazeBuildService.cancelAll();
-        getLogger().warning("AETHERIUM Juegos del Mundo deshabilitado. Las construcciones activas se han detenido; si el servidor se apagó durante una construcción, revisa el área antes de reanudar.");
+        getLogger().warning("AETHERIUM Juegos del Mundo deshabilitado. Las construcciones activas guardaron su diario; tras reiniciar usa /asterion arena reanudar <id>.");
     }
 }
