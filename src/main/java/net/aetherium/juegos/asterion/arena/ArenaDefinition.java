@@ -36,7 +36,7 @@ public final class ArenaDefinition {
         else throw new IllegalArgumentException("Esquina inválida.");
     }
 
-    public boolean isComplete() {
+    void load(String world, int[] a, int[] b) {\n        this.worldName = world;\n        this.x1 = a[0]; this.y1 = a[1]; this.z1 = a[2];\n        this.x2 = b[0]; this.y2 = b[1]; this.z2 = b[2];\n    }\n\n    public boolean isComplete() {
         return worldName != null && x1 != null && y1 != null && z1 != null
                 && x2 != null && y2 != null && z2 != null;
     }
