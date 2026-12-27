@@ -38,6 +38,7 @@ public final class AsterionCommand implements CommandExecutor {
             case "estado", "status" -> status(sender);
             case "arena" -> arena(sender, args);
             case "minotauro" -> minotaur(sender, args);
+            case "atajos" -> shortcuts(sender, args);
             case "admin" -> admin(sender);
             default -> help(sender);
         }
@@ -56,6 +57,7 @@ public final class AsterionCommand implements CommandExecutor {
         sender.sendMessage(ChatColor.YELLOW + "/asterion arena construir <id> CONFIRMAR [semilla]");
         sender.sendMessage(ChatColor.YELLOW + "/asterion arena reanudar <id>");
         sender.sendMessage(ChatColor.YELLOW + "/asterion minotauro <invocar|retirar> <arena>");
+        sender.sendMessage(ChatColor.YELLOW + "/asterion atajos <iniciar|detener|estado> <arena> [semilla]");
         sender.sendMessage(ChatColor.GRAY + "La construcción coloca suelo, muros y estructuras solo en aire; nunca reemplaza bloques existentes.");
     }
 
@@ -143,6 +145,47 @@ public final class AsterionCommand implements CommandExecutor {
         }
     }
 
+
+    private void shortcuts(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("aetherium.juegos.admin")) {
+            sender.sendMessage(ChatColor.RED + "No tienes permiso para controlar los atajos.");
+            return;
+        }
+        if (args.length < 3) {
+            sender.sendMessage(ChatColor.YELLOW + "Uso: /asterion atajos <iniciar|detener|estado> <arena> [semilla]");
+            return;
+        }
+        String action = args[1].toLowerCase(Locale.ROOT);
+        String arenaId = args[2];
+        ArenaDefinition arena = plugin.getArenaRegistry().find(arenaId).orElse(null);
+        if (arena == null || !arena.isComplete()) {
+            sender.sendMessage(ChatColor.RED + "La arena no existe o no tiene límites completos.");
+            return;
+        }
+        if (action.equals("iniciar")) {
+            long seed = chooseSeed(parseSeed(args, 3));
+            var result = plugin.getShortcutRotationService().start(arena, seed);
+            sender.sendMessage((result.started() ? ChatColor.GREEN : ChatColor.RED) + result.message());
+            if (result.started()) {
+                sender.sendMessage(ChatColor.GRAY + "Abiertos: " + result.opened() + " | Candidatos: "
+                        + result.candidates() + " | Semilla: " + seed);
+            }
+        } else if (action.equals("detener")) {
+            var result = plugin.getShortcutRotationService().stop(arenaId);
+            if (result == net.aetherium.juegos.asterion.match.ShortcutRotationService.StopResult.STOPPED) {
+                sender.sendMessage(ChatColor.GREEN + "Atajos detenidos y puertas cerradas de forma segura.");
+            } else if (result == net.aetherium.juegos.asterion.match.ShortcutRotationService.StopResult.WAITING_FOR_SAFE_CLOSE) {
+                sender.sendMessage(ChatColor.YELLOW + "Cierre pendiente: hay jugadores o bloques ajenos en una puerta. El servicio seguirá intentando cerrarla.");
+            } else {
+                sender.sendMessage(ChatColor.YELLOW + "Los atajos no estaban activos.");
+            }
+        } else if (action.equals("estado")) {
+            sender.sendMessage(ChatColor.GOLD + plugin.getShortcutRotationService().status(arenaId));
+        } else {
+            sender.sendMessage(ChatColor.YELLOW + "Uso: /asterion atajos <iniciar|detener|estado> <arena> [semilla]");
+        }
+    }
+
     private void validateArena(CommandSender sender, ArenaDefinition arena) {
         List<String> errors = arenaValidator.validate(arena);
         if (errors.isEmpty()) {
@@ -198,7 +241,8 @@ public final class AsterionCommand implements CommandExecutor {
         sender.sendMessage(ChatColor.GOLD + "PLAN DE ASTERION — " + arena.id());
         sender.sendMessage(ChatColor.YELLOW + "Semilla exacta: " + seed + " (úsala al construir para reproducir este plano).");
         sender.sendMessage(ChatColor.GRAY + "Prismas totales: " + plan.prisms().size() + " (prismas de muro: " + plan.wallPrismCount() + ")");
-        sender.sendMessage(ChatColor.GRAY + "Bloques previstos en total (suelo, muros y estructuras): " + plan.blockCount());
+        sender.sendMessage(ChatColor.GRAY + "Bloques previstos en total (suelo, muros, estructuras y refugios): " + plan.blockCount());
+        sender.sendMessage(ChatColor.GRAY + "Refugios elevados planificados: " + plan.hideoutCount() + " (andamios escalables, alturas 3/5).");
         sender.sendMessage(ChatColor.GRAY + "Altura: " + plan.wallHeight() + " | Celda: " + plan.tileSize() + "x" + plan.tileSize());
         sender.sendMessage(ChatColor.YELLOW + "No se han modificado bloques. La construcción requiere confirmación.");
     }
