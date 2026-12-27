@@ -40,8 +40,10 @@
 ## Etapa 5 — Mundo dinámico y economía
 - [x] Selección lógica determinista de hasta 16 atajos con ruta de salida preservada.
 - [x] Detección lógica de callejones sin salida para refugios a alturas 3 y 5.
-- [ ] Rotación física de puertas cada 60/30 segundos.
-- [ ] Construcción física y accesibilidad de refugios elevados.
+- [x] Rotación física manual de puertas cada 60 segundos, con cierre seguro y control de chunks.
+- [x] Construcción por lotes de plataformas de andamios escalables en alturas 3/5.
+- [ ] Conectar el intervalo de 30 segundos al estado Ira Final.
+- [ ] Validar accesibilidad, colisiones y comportamiento en servidor Paper real.
 - [ ] Pistas y eventos.
 - [ ] API de estadísticas.
 - [ ] Integración de recompensas con AETHERIUM-ECONOMY-AC.
