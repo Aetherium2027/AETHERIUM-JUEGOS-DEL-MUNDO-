@@ -21,7 +21,7 @@ Este prototipo todavía necesita una máquina de estados completa, patrulla basa
 
 `MazeRuntimeFeatures.selectShortcuts` elige hasta 16 celdas de muro interiores con pasillos transitables a ambos lados. El plano original nunca se altera: una rotación descarta la selección anterior y genera otra. Por tanto, retirar todos los atajos devuelve exactamente al laberinto base, cuya conectividad se conserva. El selector es determinista por semilla.
 
-La rotación física ya está conectada mediante `ShortcutRotationService` y se administra con `/asterion atajos iniciar <arena> [semilla]`, `/asterion atajos detener <arena>` y `/asterion atajos estado <arena>`. Se abren hasta 4 de 16 candidatos; el intervalo normal es 60 segundos. El servicio solo abre muros completos del material configurado, no fuerza chunks, impide descargar chunks con puertas abiertas y aplaza el cierre si detecta jugadores o bloques ajenos en la abertura. El intervalo de Ira Final (30 segundos) queda configurado para integración con el futuro controlador de partida, pero aún no se activa automáticamente.
+La rotación física ya está conectada mediante `ShortcutRotationService` y se administra con `/asterion atajos iniciar <arena> <semilla-de-construcción>`, `/asterion atajos detener <arena>` y `/asterion atajos estado <arena>`. Se abren hasta 4 de 16 candidatos; el intervalo normal es 60 segundos. El servicio solo abre muros completos del material configurado, no fuerza chunks, impide descargar chunks con puertas abiertas y aplaza el cierre si detecta jugadores o bloques ajenos en la abertura. El intervalo de Ira Final (30 segundos) queda configurado para integración con el futuro controlador de partida, pero aún no se activa automáticamente.
 
 ## Escondites elevados
 
