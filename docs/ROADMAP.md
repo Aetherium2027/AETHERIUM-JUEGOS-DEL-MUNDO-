@@ -11,11 +11,11 @@
 - [x] Documentación de diseño, arquitectura y seguridad.
 
 ## Etapa 1 — Núcleo de arenas
-- [ ] Modelo de arena y almacenamiento YAML.
-- [ ] Comandos administrativos de selección y validación.
-- [ ] Previsualización y confirmación de volumen.
-- [ ] Planificador de generación por lotes y cancelación.
-- [ ] Registro de semilla y manifiesto de bloques.
+- [x] Modelo de arena y almacenamiento YAML.
+- [x] Comandos administrativos de selección y validación.
+- [x] Previsualización y confirmación de volumen.
+- [x] Planificador de generación por lotes y cancelación.
+- [x] Registro de semilla y diario persistente de construcción.
 
 ## Etapa 2 — Sesiones seguras
 - [ ] Snapshot persistente completo.
@@ -31,14 +31,18 @@
 - [ ] Salida, clasificación y cierre.
 
 ## Etapa 4 — Minotauro
-- [ ] Máquina de estados de IA.
-- [ ] Percepción y memoria de objetivos.
-- [ ] Pathfinding limitado.
-- [ ] Pruebas de rendimiento y comportamiento.
+- [x] Controlador inicial con adquisición de objetivos, memoria temporal e investigación.
+- [x] Percepción limitada por distancia y señales de sprint/ruido.
+- [x] Pathfinding nativo sin teletransporte y sin cargar chunks.
+- [ ] Máquina de estados avanzada, patrulla inteligente y balance.
+- [ ] Pruebas de rendimiento y comportamiento en servidor real.
 
 ## Etapa 5 — Mundo dinámico y economía
-- [ ] Atajos y puertas con conectividad garantizada.
-- [ ] Refugios, pistas y eventos.
+- [x] Selección lógica determinista de hasta 16 atajos con ruta de salida preservada.
+- [x] Detección lógica de callejones sin salida para refugios a alturas 3 y 5.
+- [ ] Rotación física de puertas cada 60/30 segundos.
+- [ ] Construcción física y accesibilidad de refugios elevados.
+- [ ] Pistas y eventos.
 - [ ] API de estadísticas.
 - [ ] Integración de recompensas con AETHERIUM-ECONOMY-AC.
 
