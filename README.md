@@ -19,9 +19,10 @@ La fase actual implementa:
 - División del trabajo por chunks, sin forzar su carga.
 - Diario persistente con checkpoints y reanudación manual tras interrupciones.
 - Controlador inicial del Minotauro basado en Ravager: percepción por distancia/ruido, memoria temporal, pathfinding nativo y límites de arena.
-- Planificador lógico determinista de hasta 16 atajos que no rompe la conectividad y detector de callejones sin salida para refugios elevados.
+- Rotación física de atajos: hasta 16 candidatos y 4 puertas abiertas; cierre aplazado si hay jugadores o bloques ajenos.
+- Hasta 12 refugios elevados de andamios escalables a alturas 3/5 integrados en el constructor por lotes.
 
-**Estado:** desarrollo técnico temprano. La construcción física y las nuevas clases deben superar CI y todavía no se han probado en un servidor Paper real. El Minotauro puede invocarse para pruebas administrativas, pero su comportamiento requiere balance y pruebas en mundo real. Los atajos y escondites están en fase de planificación lógica: aún no hay rotación física de puertas ni construcción de plataformas elevadas. No está listo para producción ni para partidas públicas; faltan sesiones, temporizadores, protecciones, recompensas idempotentes y validación en servidor.
+**Estado:** desarrollo técnico temprano. La construcción física y las nuevas clases deben superar CI y todavía no se han probado en un servidor Paper real. El Minotauro puede invocarse para pruebas administrativas, pero su comportamiento requiere balance y pruebas en mundo real. Los atajos físicos y los refugios elevados ya están implementados en el código y deben superar pruebas en Paper real. Los atajos se activan manualmente; el intervalo de Ira Final todavía no está conectado al futuro controlador de partida. No está listo para producción ni para partidas públicas; faltan sesiones, temporizadores, protecciones, recompensas idempotentes y validación en servidor.
 
 ## Compilar
 
@@ -47,6 +48,9 @@ El JAR se genera en `build/libs/`.
 - `/asterion arena reanudar <id>`
 - `/asterion minotauro invocar <arena>` (solo pruebas administrativas)
 - `/asterion minotauro retirar <arena>`
+- `/asterion atajos iniciar <arena> [semilla]`
+- `/asterion atajos detener <arena>`
+- `/asterion atajos estado <arena>`
 
 La construcción debe realizarse primero en un mundo de pruebas con copia de seguridad. Consulta [la guía de construcción y recuperación](docs/CONSTRUCCION_FISICA.md) antes de ejecutarla.
 
