@@ -57,7 +57,7 @@ public final class AsterionCommand implements CommandExecutor {
         sender.sendMessage(ChatColor.YELLOW + "/asterion arena construir <id> CONFIRMAR [semilla]");
         sender.sendMessage(ChatColor.YELLOW + "/asterion arena reanudar <id>");
         sender.sendMessage(ChatColor.YELLOW + "/asterion minotauro <invocar|retirar> <arena>");
-        sender.sendMessage(ChatColor.YELLOW + "/asterion atajos <iniciar|detener|estado> <arena> [semilla-de-construcción]");
+        sender.sendMessage(ChatColor.YELLOW + "/asterion atajos <iniciar|detener|estado> <arena> <semilla-de-construcción>");
         sender.sendMessage(ChatColor.GRAY + "La construcción coloca suelo, muros y estructuras solo en aire; nunca reemplaza bloques existentes.");
     }
 
