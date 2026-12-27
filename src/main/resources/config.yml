@@ -35,3 +35,11 @@ asterion:
     gate-material: QUARTZ_BRICKS
     sanctuary-material: POLISHED_BLACKSTONE_BRICKS
     decoration-material: CHISELED_QUARTZ_BLOCK
+
+  runtime:
+    shortcuts:
+      # Se eligen como máximo 16 puertas candidatas; solo 4 se abren simultáneamente.
+      candidates: 16
+      open-at-once: 4
+      rotation-seconds: 60
+      final-rage-rotation-seconds: 30
