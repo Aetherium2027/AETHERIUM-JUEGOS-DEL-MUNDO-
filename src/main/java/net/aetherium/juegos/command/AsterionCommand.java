@@ -37,6 +37,7 @@ public final class AsterionCommand implements CommandExecutor {
             case "reglas" -> rules(sender);
             case "estado", "status" -> status(sender);
             case "arena" -> arena(sender, args);
+            case "minotauro" -> minotaur(sender, args);
             case "admin" -> admin(sender);
             default -> help(sender);
         }
@@ -54,6 +55,7 @@ public final class AsterionCommand implements CommandExecutor {
         sender.sendMessage(ChatColor.YELLOW + "/asterion arena plan <id>");
         sender.sendMessage(ChatColor.YELLOW + "/asterion arena construir <id> CONFIRMAR [semilla]");
         sender.sendMessage(ChatColor.YELLOW + "/asterion arena reanudar <id>");
+        sender.sendMessage(ChatColor.YELLOW + "/asterion minotauro <invocar|retirar> <arena>");
         sender.sendMessage(ChatColor.GRAY + "La construcción coloca suelo, muros y estructuras solo en aire; nunca reemplaza bloques existentes.");
     }
 
@@ -107,6 +109,37 @@ public final class AsterionCommand implements CommandExecutor {
             sender.sendMessage(ChatColor.RED + "Subcomando desconocido. Usa /asterion admin.");
         } catch (IllegalArgumentException | IllegalStateException exception) {
             sender.sendMessage(ChatColor.RED + exception.getMessage());
+        }
+    }
+
+
+    private void minotaur(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("aetherium.juegos.admin")) {
+            sender.sendMessage(ChatColor.RED + "No tienes permiso para controlar al Minotauro.");
+            return;
+        }
+        if (args.length < 3) {
+            sender.sendMessage(ChatColor.YELLOW + "Uso: /asterion minotauro <invocar|retirar> <arena>");
+            return;
+        }
+        ArenaDefinition arena = plugin.getArenaRegistry().find(args[2]).orElse(null);
+        if (arena == null || !arena.isComplete()) {
+            sender.sendMessage(ChatColor.RED + "La arena no existe o no tiene límites completos.");
+            return;
+        }
+        if (args[1].equalsIgnoreCase("invocar")) {
+            if (plugin.getMinotaurController().spawn(arena)) {
+                sender.sendMessage(ChatColor.GREEN + "Minotauro invocado en el centro de " + arena.id() + ".");
+                sender.sendMessage(ChatColor.GRAY + "IA con percepción limitada, memoria temporal y pathfinding; no se teletransporta.");
+            } else {
+                sender.sendMessage(ChatColor.RED + "No se pudo invocar: comprueba que el mundo y el chunk central estén cargados.");
+            }
+        } else if (args[1].equalsIgnoreCase("retirar")) {
+            boolean removed = plugin.getMinotaurController().remove(arena.id());
+            sender.sendMessage(removed ? ChatColor.GREEN + "Minotauro retirado."
+                    : ChatColor.YELLOW + "No había un Minotauro activo en esa arena.");
+        } else {
+            sender.sendMessage(ChatColor.YELLOW + "Uso: /asterion minotauro <invocar|retirar> <arena>");
         }
     }
 
@@ -268,6 +301,8 @@ public final class AsterionCommand implements CommandExecutor {
         sender.sendMessage(ChatColor.GRAY + "Módulo: " + (enabled ? ChatColor.GREEN + "habilitado" : ChatColor.RED + "deshabilitado"));
         sender.sendMessage(ChatColor.GRAY + "Arenas registradas: " + ChatColor.YELLOW + plugin.getArenaRegistry().all().size());
         sender.sendMessage(ChatColor.GRAY + "Partidas: " + ChatColor.YELLOW + "no disponibles todavía");
+        long active = plugin.getArenaRegistry().all().stream().filter(a -> plugin.getMinotaurController().isActive(a.id())).count();
+        sender.sendMessage(ChatColor.GRAY + "Minotauros activos: " + ChatColor.YELLOW + active);
         sender.sendMessage(ChatColor.GRAY + "Generador lógico y constructor por lotes: " + ChatColor.GREEN + "integrados");
     }
 }
