@@ -22,7 +22,7 @@ La fase actual implementa:
 - Rotación física de atajos: hasta 16 candidatos y 4 puertas abiertas; cierre aplazado si hay jugadores o bloques ajenos.
 - Hasta 12 refugios elevados de andamios escalables a alturas 3/5 integrados en el constructor por lotes.
 
-**Estado:** desarrollo técnico temprano. La construcción física y las nuevas clases deben superar CI y todavía no se han probado en un servidor Paper real. El Minotauro puede invocarse para pruebas administrativas, pero su comportamiento requiere balance y pruebas en mundo real. Los atajos físicos y los refugios elevados ya están implementados en el código y deben superar pruebas en Paper real. Los atajos se activan manualmente; el intervalo de Ira Final todavía no está conectado al futuro controlador de partida. No está listo para producción ni para partidas públicas; faltan sesiones, temporizadores, protecciones, recompensas idempotentes y validación en servidor.
+**Estado:** desarrollo técnico temprano. La construcción física y las nuevas clases compilan correctamente en CI, pero todavía no se han probado en un servidor Paper real. El Minotauro puede invocarse para pruebas administrativas, pero su comportamiento requiere balance y pruebas en mundo real. Los atajos físicos y los refugios elevados ya están implementados en el código y deben superar pruebas en Paper real. Los atajos se activan manualmente; el intervalo de Ira Final todavía no está conectado al futuro controlador de partida. No está listo para producción ni para partidas públicas; faltan sesiones, temporizadores, protecciones, recompensas idempotentes y validación en servidor.
 
 ## Compilar
 
