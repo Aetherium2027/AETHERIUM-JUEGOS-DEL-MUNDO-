@@ -18,8 +18,10 @@ La fase actual implementa:
 - Protección de bloques existentes: solo se construye en aire.
 - División del trabajo por chunks, sin forzar su carga.
 - Diario persistente con checkpoints y reanudación manual tras interrupciones.
+- Controlador inicial del Minotauro basado en Ravager: percepción por distancia/ruido, memoria temporal, pathfinding nativo y límites de arena.
+- Planificador lógico determinista de hasta 16 atajos que no rompe la conectividad y detector de callejones sin salida para refugios elevados.
 
-**Estado:** desarrollo técnico temprano. La construcción física compila en CI, pero todavía no se ha probado en un servidor Paper real. No se considera una versión lista para producción ni para abrir partidas públicas. No incluye todavía IA del Minotauro, atajos dinámicos, escondites, temporizadores de partida ni recompensas conectadas a una economía real.
+**Estado:** desarrollo técnico temprano. La construcción física y las nuevas clases deben superar CI y todavía no se han probado en un servidor Paper real. El Minotauro puede invocarse para pruebas administrativas, pero su comportamiento requiere balance y pruebas en mundo real. Los atajos y escondites están en fase de planificación lógica: aún no hay rotación física de puertas ni construcción de plataformas elevadas. No está listo para producción ni para partidas públicas; faltan sesiones, temporizadores, protecciones, recompensas idempotentes y validación en servidor.
 
 ## Compilar
 
@@ -43,6 +45,8 @@ El JAR se genera en `build/libs/`.
 - `/asterion arena plan <id> [semilla]`
 - `/asterion arena construir <id> CONFIRMAR <semilla>`
 - `/asterion arena reanudar <id>`
+- `/asterion minotauro invocar <arena>` (solo pruebas administrativas)
+- `/asterion minotauro retirar <arena>`
 
 La construcción debe realizarse primero en un mundo de pruebas con copia de seguridad. Consulta [la guía de construcción y recuperación](docs/CONSTRUCCION_FISICA.md) antes de ejecutarla.
 
