@@ -8,9 +8,6 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.Listener;
-import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 
@@ -20,18 +17,19 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Rotación segura de atajos físicos. Solo abre celdas de muro completas y nunca fuerza
  * chunks; antes de cerrar comprueba jugadores y bloques ajenos.
  */
-public final class ShortcutRotationService implements Listener {
+public final class ShortcutRotationService {
     private final JavaPlugin plugin;
     private final Map<String, Rotation> rotations = new LinkedHashMap<>();
 
     public ShortcutRotationService(JavaPlugin plugin) {
         this.plugin = plugin;
-        Bukkit.getPluginManager().registerEvents(this, plugin);
     }
 
     public StartResult start(ArenaDefinition arena, long seed) {
@@ -112,21 +110,6 @@ public final class ShortcutRotationService implements Listener {
 
     private static String key(String id) { return id.toLowerCase(Locale.ROOT); }
 
-    @EventHandler
-    public void onChunkUnload(ChunkUnloadEvent event) {
-        int chunkX = event.getChunk().getX();
-        int chunkZ = event.getChunk().getZ();
-        for (Rotation rotation : rotations.values()) {
-            if (!rotation.world.getUID().equals(event.getWorld().getUID())) continue;
-            for (MazeRuntimeFeatures.Cell cell : rotation.openCells) {
-                if (rotation.intersectsChunk(cell, chunkX, chunkZ)) {
-                    event.setCancelled(true);
-                    return;
-                }
-            }
-        }
-    }
-
     public void shutdown() {
         for (Rotation rotation : new ArrayList<>(rotations.values())) {
             if (!rotation.closeAllOpen()) {
@@ -149,6 +132,7 @@ public final class ShortcutRotationService implements Listener {
         private final int tile, wallHeight, periodTicks, openCount;
         private final Material wallMaterial;
         private final List<MazeRuntimeFeatures.Cell> openCells = new ArrayList<>();
+        private final Set<Long> ticketedChunks = new HashSet<>();
         private int cursor;
         private int elapsed;
         private boolean stopRequested;
@@ -177,6 +161,7 @@ public final class ShortcutRotationService implements Listener {
                 if (!cellLoaded(cell) || !isCompleteWall(cell)) continue;
                 if (openCell(cell)) {
                     openCells.add(cell);
+                    retainChunkTickets(cell);
                     opened++;
                 }
             }
@@ -206,11 +191,13 @@ public final class ShortcutRotationService implements Listener {
                 if (closeCell(cell)) iterator.remove();
                 else allClosed = false;
             }
+            releaseUnusedChunkTickets();
             return allClosed;
         }
 
         private boolean openCell(MazeRuntimeFeatures.Cell cell) {
             if (!cellLoaded(cell) || !isCompleteWall(cell)) return false;
+            retainChunkTickets(cell);
             int minX = arena.minX() + cell.x() * tile;
             int minZ = arena.minZ() + cell.z() * tile;
             for (int dx = 0; dx < tile; dx++) {
@@ -286,12 +273,40 @@ public final class ShortcutRotationService implements Listener {
             return false;
         }
 
-        private boolean intersectsChunk(MazeRuntimeFeatures.Cell cell, int chunkX, int chunkZ) {
+        private void retainChunkTickets(MazeRuntimeFeatures.Cell cell) {
             int minX = arena.minX() + cell.x() * tile;
             int minZ = arena.minZ() + cell.z() * tile;
             int maxX = minX + tile - 1, maxZ = minZ + tile - 1;
-            return (minX >> 4) <= chunkX && (maxX >> 4) >= chunkX
-                    && (minZ >> 4) <= chunkZ && (maxZ >> 4) >= chunkZ;
+            for (int cx = minX >> 4; cx <= maxX >> 4; cx++) {
+                for (int cz = minZ >> 4; cz <= maxZ >> 4; cz++) {
+                    long packed = ((long) cx << 32) | (cz & 0xffffffffL);
+                    if (ticketedChunks.add(packed)) world.addPluginChunkTicket(cx, cz, plugin);
+                }
+            }
+        }
+
+        private void releaseUnusedChunkTickets() {
+            Iterator<Long> iterator = ticketedChunks.iterator();
+            while (iterator.hasNext()) {
+                long packed = iterator.next();
+                int cx = (int) (packed >> 32);
+                int cz = (int) packed;
+                boolean stillNeeded = false;
+                for (MazeRuntimeFeatures.Cell cell : openCells) {
+                    int minX = arena.minX() + cell.x() * tile;
+                    int minZ = arena.minZ() + cell.z() * tile;
+                    int maxX = minX + tile - 1, maxZ = minZ + tile - 1;
+                    if ((minX >> 4) <= cx && (maxX >> 4) >= cx
+                            && (minZ >> 4) <= cz && (maxZ >> 4) >= cz) {
+                        stillNeeded = true;
+                        break;
+                    }
+                }
+                if (!stillNeeded) {
+                    world.removePluginChunkTicket(cx, cz, plugin);
+                    iterator.remove();
+                }
+            }
         }
     }
 }
