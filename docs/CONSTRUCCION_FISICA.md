@@ -18,6 +18,7 @@ El constructor genera el suelo, los muros, las entradas, el santuario central y 
 - Acceso de entrada al norte y salida al sur, con arcos de piedra clara.
 - Santuario central abierto de 36x36 bloques, integrado en el trazado lógico.
 - Altar central, obelisco y cuatro monolitos decorativos en las esquinas del santuario.
+- Hasta 12 refugios elevados en callejones sin salida: plataformas de andamios a 3 o 5 bloques sobre el suelo, con torre central escalable. Se agregan al final del plan para mantener compatibles los cursores de diarios de construcción existentes.
 - Materiales configurables en `asterion.generation`: `floor-material`, `wall-material`, `gate-material`, `sanctuary-material` y `decoration-material`.
 
 ## Recuperación segura
@@ -43,4 +44,6 @@ No borres ni edites manualmente el diario. Si está dañado o la arena cambió, 
 - La conectividad se valida antes de construir.
 - Los bloques no aire se omiten y se cuentan como protegidos. Si el terreno ocupa el volumen previsto para el piso o hay estructuras dentro del laberinto, pueden quedar zonas sin completar.
 - La recuperación reanuda el trabajo; no realiza rollback automático de los bloques ya colocados.
-- Esta fase todavía no incluye atajos dinámicos, escondites elevados, IA del Minotauro ni partidas públicas.
+- Los atajos físicos se activan por separado con `/asterion atajos iniciar <id> [semilla]`. El servicio selecciona hasta 16 muros candidatos y abre hasta 4 simultáneamente; rota cada 60 segundos (configurable). Antes de cerrar una puerta verifica que no haya jugadores dentro y que no existan bloques ajenos que deban sobrescribirse. Si un jugador está dentro, el cierre se aplaza. Los chunks de puertas abiertas no se descargan; nunca se fuerzan chunks nuevos. Para detener: `/asterion atajos detener <id>`; si no es seguro cerrar, el servicio espera.
+
+Los refugios elevados se construyen automáticamente con el plano del laberinto. No son zonas invulnerables: todavía falta balancear la IA del Minotauro para que los refugios tengan una respuesta de juego coherente. La rotación de atajos y la construcción de refugios requieren pruebas reales en Paper antes de habilitar partidas públicas.
