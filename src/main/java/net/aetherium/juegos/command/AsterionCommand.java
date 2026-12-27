@@ -57,7 +57,7 @@ public final class AsterionCommand implements CommandExecutor {
         sender.sendMessage(ChatColor.YELLOW + "/asterion arena construir <id> CONFIRMAR [semilla]");
         sender.sendMessage(ChatColor.YELLOW + "/asterion arena reanudar <id>");
         sender.sendMessage(ChatColor.YELLOW + "/asterion minotauro <invocar|retirar> <arena>");
-        sender.sendMessage(ChatColor.YELLOW + "/asterion atajos <iniciar|detener|estado> <arena> [semilla]");
+        sender.sendMessage(ChatColor.YELLOW + "/asterion atajos <iniciar|detener|estado> <arena> [semilla-de-construcción]");
         sender.sendMessage(ChatColor.GRAY + "La construcción coloca suelo, muros y estructuras solo en aire; nunca reemplaza bloques existentes.");
     }
 
@@ -163,7 +163,14 @@ public final class AsterionCommand implements CommandExecutor {
             return;
         }
         if (action.equals("iniciar")) {
-            long seed = chooseSeed(parseSeed(args, 3));
+            if (args.length < 4) {
+                sender.sendMessage(ChatColor.YELLOW + "Debes indicar la semilla exacta usada al construir el laberinto.");
+                sender.sendMessage(ChatColor.GRAY + "Ejemplo: /asterion atajos iniciar " + arenaId + " <semilla-de-construccion>");
+                return;
+            }
+            Long requestedSeed = parseSeed(args, 3);
+            if (requestedSeed == null) return;
+            long seed = requestedSeed;
             var result = plugin.getShortcutRotationService().start(arena, seed);
             sender.sendMessage((result.started() ? ChatColor.GREEN : ChatColor.RED) + result.message());
             if (result.started()) {
