@@ -128,14 +128,17 @@ public final class MazeBuildPlan {
                 blocks += towerBlocks + platformBlocks;
                 hideoutCount++;
             }
+            // Primero se levantan todas las torres de soporte y después las plataformas.
+            // Así ningún fragmento de plataforma se coloca antes de su andamio vertical,
+            // incluso cuando una estructura cruza el límite entre dos chunks.
             hideoutPrisms.sort(Comparator
-                    .comparingInt((BlockPrism p) -> Math.floorDiv(p.minX(), 16))
+                    .comparingInt(BlockPrism::minY)
+                    .thenComparingInt((BlockPrism p) -> Math.floorDiv(p.minX(), 16))
                     .thenComparingInt(p -> {
                         int chunkX = Math.floorDiv(p.minX(), 16);
                         int chunkZ = Math.floorDiv(p.minZ(), 16);
                         return Math.floorMod(chunkX, 2) == 0 ? chunkZ : -chunkZ;
                     })
-                    .thenComparingInt(BlockPrism::minY)
                     .thenComparingInt(BlockPrism::minZ)
                     .thenComparingInt(BlockPrism::minX)
                     .thenComparing(BlockPrism::label));
