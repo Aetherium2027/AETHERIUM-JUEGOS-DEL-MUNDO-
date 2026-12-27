@@ -21,14 +21,14 @@ Este prototipo todavía necesita una máquina de estados completa, patrulla basa
 
 `MazeRuntimeFeatures.selectShortcuts` elige hasta 16 celdas de muro interiores con pasillos transitables a ambos lados. El plano original nunca se altera: una rotación descarta la selección anterior y genera otra. Por tanto, retirar todos los atajos devuelve exactamente al laberinto base, cuya conectividad se conserva. El selector es determinista por semilla.
 
-**Pendiente:** temporizador de 60 segundos (30 durante Ira Final), sincronización con bloques del mundo y validación de que ningún jugador quede atrapado antes de cerrar una puerta. La clase actual planifica ubicaciones; no cambia bloques en vivo.
+La rotación física ya está conectada mediante `ShortcutRotationService` y se administra con `/asterion atajos iniciar <arena> [semilla]`, `/asterion atajos detener <arena>` y `/asterion atajos estado <arena>`. Se abren hasta 4 de 16 candidatos; el intervalo normal es 60 segundos. El servicio solo abre muros completos del material configurado, no fuerza chunks, impide descargar chunks con puertas abiertas y aplaza el cierre si detecta jugadores o bloques ajenos en la abertura. El intervalo de Ira Final (30 segundos) queda configurado para integración con el futuro controlador de partida, pero aún no se activa automáticamente.
 
 ## Escondites elevados
 
 `MazeRuntimeFeatures.planHideouts` detecta callejones sin salida fuera del santuario central y asigna alturas de referencia alternas de 3 y 5 bloques. La salida del plan es determinista por semilla.
 
-**Pendiente:** construir plataformas, escaleras/accesos y protecciones contra caídas; comprobar espacio libre, chunks, accesibilidad real y que no se pueda escapar por encima de los muros. Los puntos calculados no son todavía refugios físicos jugables.
+Las plataformas físicas ya se añaden al plan de construcción: hasta 12 refugios en callejones sin salida, con andamios escalables y alturas alternas de 3 y 5 bloques. Se agregan después de los prismas originales para conservar los cursores de los diarios de construcción versión 3. Pendiente: validar accesibilidad, colisiones y seguridad en Paper real, y balancear el comportamiento del Minotauro cerca de ellos.
 
 ## Pruebas y estado
 
-Las pruebas unitarias cubren selección determinista, límites y preservación de ruta lógica. No sustituyen una prueba en Paper 1.21.4. No habilitar partidas públicas ni economía hasta completar sesiones persistentes, temporizadores, restauración y pruebas en un servidor de staging.
+Las pruebas unitarias cubren selección determinista, límites y preservación de ruta lógica. La rotación física y los refugios requieren pruebas en Paper 1.21.4; aún no se consideran validados en juego. No habilitar partidas públicas ni economía hasta completar sesiones persistentes, temporizadores, restauración y pruebas en un servidor de staging.
