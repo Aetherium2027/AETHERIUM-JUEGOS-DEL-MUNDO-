@@ -168,9 +168,13 @@ public final class AsterionCommand implements CommandExecutor {
                 sender.sendMessage(ChatColor.GRAY + "Ejemplo: /asterion atajos iniciar " + arenaId + " <semilla-de-construccion>");
                 return;
             }
-            Long requestedSeed = parseSeed(args, 3);
-            if (requestedSeed == null) return;
-            long seed = requestedSeed;
+            long seed;
+            try {
+                seed = Long.parseLong(args[3]);
+            } catch (NumberFormatException ex) {
+                sender.sendMessage(ChatColor.RED + "La semilla debe ser un número entero de 64 bits.");
+                return;
+            }
             var result = plugin.getShortcutRotationService().start(arena, seed);
             sender.sendMessage((result.started() ? ChatColor.GREEN : ChatColor.RED) + result.message());
             if (result.started()) {
