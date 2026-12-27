@@ -119,9 +119,9 @@ public final class MazeBuildPlan {
                 int x = arena.minX() + spot.x() * tileSize;
                 int z = arena.minZ() + spot.z() * tileSize;
                 int platformY = baseY + 1 + spot.elevation();
-                int centerX = x + tileSize / 2;
-                int centerZ = z + tileSize / 2;
-                long towerBlocks = add(hideoutPrisms, centerX, baseY + 2, centerZ,
+                int hideoutCenterX = x + tileSize / 2;
+                int hideoutCenterZ = z + tileSize / 2;
+                long towerBlocks = add(hideoutPrisms, hideoutCenterX, baseY + 2, hideoutCenterZ,
                         1, spot.elevation() - 1, 1, Material.SCAFFOLDING, "refugio-torre");
                 long platformBlocks = add(hideoutPrisms, x + (tileSize - 3) / 2, platformY,
                         z + (tileSize - 3) / 2, 3, 1, 3, Material.SCAFFOLDING, "refugio-plataforma");
