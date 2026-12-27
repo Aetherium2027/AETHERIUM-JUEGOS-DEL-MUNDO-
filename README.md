@@ -56,6 +56,7 @@ La construcción debe realizarse primero en un mundo de pruebas con copia de seg
 - [Arquitectura técnica](docs/ARQUITECTURA.md)
 - [Reglas y seguridad](docs/REGLAS_Y_SEGURIDAD.md)
 - [Construcción física y recuperación](docs/CONSTRUCCION_FISICA.md)
+- [IA del Minotauro y funciones dinámicas](docs/IA_Y_RUNTIME.md)
 - [Plan de desarrollo](docs/ROADMAP.md)
 
 ## Principios
