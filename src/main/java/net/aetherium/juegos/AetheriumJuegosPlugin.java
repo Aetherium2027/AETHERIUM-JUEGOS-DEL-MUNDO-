@@ -4,6 +4,7 @@ import net.aetherium.juegos.asterion.arena.ArenaRegistry;
 import net.aetherium.juegos.asterion.maze.MazeBuildService;
 import net.aetherium.juegos.asterion.maze.MazeGenerator;
 import net.aetherium.juegos.asterion.match.MinotaurController;
+import net.aetherium.juegos.asterion.match.ShortcutRotationService;
 import net.aetherium.juegos.command.AsterionCommand;
 import net.aetherium.juegos.command.JuegosCommand;
 import org.bukkit.command.PluginCommand;
@@ -16,6 +17,7 @@ public final class AetheriumJuegosPlugin extends JavaPlugin {
     private ArenaRegistry arenaRegistry;
     private MazeBuildService mazeBuildService;
     private MinotaurController minotaurController;
+    private ShortcutRotationService shortcutRotationService;
 
     @Override
     public void onEnable() {
@@ -25,6 +27,7 @@ public final class AetheriumJuegosPlugin extends JavaPlugin {
         this.mazeBuildService = new MazeBuildService(this);
         this.minotaurController = new MinotaurController(this);
         this.minotaurController.start();
+        this.shortcutRotationService = new ShortcutRotationService(this);
 
         registerCommand("juegos", new JuegosCommand(this));
         registerCommand("asterion", new AsterionCommand(this));
@@ -41,9 +44,11 @@ public final class AetheriumJuegosPlugin extends JavaPlugin {
     public MazeGenerator getMazeGenerator() { return mazeGenerator; }
     public MazeBuildService getMazeBuildService() { return mazeBuildService; }
     public MinotaurController getMinotaurController() { return minotaurController; }
+    public ShortcutRotationService getShortcutRotationService() { return shortcutRotationService; }
 
     @Override
     public void onDisable() {
+        if (shortcutRotationService != null) shortcutRotationService.shutdown();
         if (minotaurController != null) minotaurController.shutdown();
         if (mazeBuildService != null) mazeBuildService.cancelAll();
         getLogger().warning("AETHERIUM Juegos del Mundo deshabilitado. Las construcciones activas guardaron su diario; tras reiniciar usa /asterion arena reanudar <id>.");
