@@ -3,6 +3,7 @@ package net.aetherium.juegos;
 import net.aetherium.juegos.asterion.arena.ArenaRegistry;
 import net.aetherium.juegos.asterion.maze.MazeBuildService;
 import net.aetherium.juegos.asterion.maze.MazeGenerator;
+import net.aetherium.juegos.asterion.match.MinotaurController;
 import net.aetherium.juegos.command.AsterionCommand;
 import net.aetherium.juegos.command.JuegosCommand;
 import org.bukkit.command.PluginCommand;
@@ -14,6 +15,7 @@ public final class AetheriumJuegosPlugin extends JavaPlugin {
     private MazeGenerator mazeGenerator;
     private ArenaRegistry arenaRegistry;
     private MazeBuildService mazeBuildService;
+    private MinotaurController minotaurController;
 
     @Override
     public void onEnable() {
@@ -21,6 +23,8 @@ public final class AetheriumJuegosPlugin extends JavaPlugin {
         this.mazeGenerator = new MazeGenerator();
         this.arenaRegistry = new ArenaRegistry(this);
         this.mazeBuildService = new MazeBuildService(this);
+        this.minotaurController = new MinotaurController(this);
+        this.minotaurController.start();
 
         registerCommand("juegos", new JuegosCommand(this));
         registerCommand("asterion", new AsterionCommand(this));
@@ -36,9 +40,11 @@ public final class AetheriumJuegosPlugin extends JavaPlugin {
     public ArenaRegistry getArenaRegistry() { return arenaRegistry; }
     public MazeGenerator getMazeGenerator() { return mazeGenerator; }
     public MazeBuildService getMazeBuildService() { return mazeBuildService; }
+    public MinotaurController getMinotaurController() { return minotaurController; }
 
     @Override
     public void onDisable() {
+        if (minotaurController != null) minotaurController.shutdown();
         if (mazeBuildService != null) mazeBuildService.cancelAll();
         getLogger().warning("AETHERIUM Juegos del Mundo deshabilitado. Las construcciones activas guardaron su diario; tras reiniciar usa /asterion arena reanudar <id>.");
     }
