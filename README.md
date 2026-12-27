@@ -48,7 +48,7 @@ El JAR se genera en `build/libs/`.
 - `/asterion arena reanudar <id>`
 - `/asterion minotauro invocar <arena>` (solo pruebas administrativas)
 - `/asterion minotauro retirar <arena>`
-- `/asterion atajos iniciar <arena> [semilla]`
+- `/asterion atajos iniciar <arena> <semilla-de-construcción>`
 - `/asterion atajos detener <arena>`
 - `/asterion atajos estado <arena>`
 
