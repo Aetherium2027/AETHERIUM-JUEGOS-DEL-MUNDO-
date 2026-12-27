@@ -15,15 +15,17 @@ public final class MazeBuildPlan {
     private final long blockCount;
     private final int wallPrismCount;
     private final Materials materials;
+    private final int hideoutCount;
 
     private MazeBuildPlan(List<BlockPrism> prisms, int wallHeight, int tileSize,
-                          long blockCount, int wallPrismCount, Materials materials) {
+                          long blockCount, int wallPrismCount, Materials materials, int hideoutCount) {
         this.prisms = List.copyOf(prisms);
         this.wallHeight = wallHeight;
         this.tileSize = tileSize;
         this.blockCount = blockCount;
         this.wallPrismCount = wallPrismCount;
         this.materials = materials;
+        this.hideoutCount = hideoutCount;
     }
 
     public static MazeBuildPlan create(ArenaDefinition arena, MazeGenerator.MazeLayout layout,
@@ -108,7 +110,39 @@ public final class MazeBuildPlan {
                 .thenComparingInt(BlockPrism::minX)
                 .thenComparing(BlockPrism::label));
 
-        return new MazeBuildPlan(prisms, wallHeight, tileSize, blocks, wallCount, materials);
+        int hideoutCount = 0;
+        if (tileSize >= 3) {
+            List<BlockPrism> hideoutPrisms = new ArrayList<>();
+            List<MazeRuntimeFeatures.HideoutSpot> hideouts = MazeRuntimeFeatures.planHideouts(
+                    layout, 12, layout.seed() ^ 0x4153544552494F4EL);
+            for (MazeRuntimeFeatures.HideoutSpot spot : hideouts) {
+                int x = arena.minX() + spot.x() * tileSize;
+                int z = arena.minZ() + spot.z() * tileSize;
+                int platformY = baseY + 1 + spot.elevation();
+                int centerX = x + tileSize / 2;
+                int centerZ = z + tileSize / 2;
+                long towerBlocks = add(hideoutPrisms, centerX, baseY + 2, centerZ,
+                        1, spot.elevation() - 1, 1, Material.SCAFFOLDING, "refugio-torre");
+                long platformBlocks = add(hideoutPrisms, x + (tileSize - 3) / 2, platformY,
+                        z + (tileSize - 3) / 2, 3, 1, 3, Material.SCAFFOLDING, "refugio-plataforma");
+                blocks += towerBlocks + platformBlocks;
+                hideoutCount++;
+            }
+            hideoutPrisms.sort(Comparator
+                    .comparingInt((BlockPrism p) -> Math.floorDiv(p.minX(), 16))
+                    .thenComparingInt(p -> {
+                        int chunkX = Math.floorDiv(p.minX(), 16);
+                        int chunkZ = Math.floorDiv(p.minZ(), 16);
+                        return Math.floorMod(chunkX, 2) == 0 ? chunkZ : -chunkZ;
+                    })
+                    .thenComparingInt(BlockPrism::minY)
+                    .thenComparingInt(BlockPrism::minZ)
+                    .thenComparingInt(BlockPrism::minX)
+                    .thenComparing(BlockPrism::label));
+            prisms.addAll(hideoutPrisms);
+        }
+
+        return new MazeBuildPlan(prisms, wallHeight, tileSize, blocks, wallCount, materials, hideoutCount);
     }
 
     private static long addGate(List<BlockPrism> prisms, int x, int baseY, int z,
@@ -146,6 +180,7 @@ public final class MazeBuildPlan {
     public long blockCount() { return blockCount; }
     public int wallPrismCount() { return wallPrismCount; }
     public Materials materials() { return materials; }
+    public int hideoutCount() { return hideoutCount; }
 
     public record BlockPrism(int minX, int minY, int minZ, int sizeX, int sizeY,
                              int sizeZ, Material material, String label) { }
