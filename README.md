@@ -4,7 +4,7 @@ Repositorio oficial de los minijuegos de AETHERIUM.
 
 ## Tecnología
 - Minecraft Paper 1.21.4
-- Java 21
+- Java 25
 - Gradle 8.10.2
 - API Paper, sin dependencias de pago
 
@@ -26,7 +26,7 @@ La fase actual implementa:
 
 ## Compilar
 
-Requiere JDK 21 y Gradle 8.10.2 o compatible.
+Requiere JDK 25 y Gradle 8.10.2 o compatible.
 
 ```bash
 gradle clean build
