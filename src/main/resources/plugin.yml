@@ -1,7 +1,7 @@
 name: AetheriumJuegosDelMundo
 version: '${version}'
 main: net.aetherium.juegos.AetheriumJuegosPlugin
-api-version: '1.21'
+api-version: '26.4.1'
 authors: [Aetherium]
 description: Plataforma modular de minijuegos del mundo de AETHERIUM.
 commands:
