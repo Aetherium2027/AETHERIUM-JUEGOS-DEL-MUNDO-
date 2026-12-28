@@ -3,7 +3,7 @@
 Repositorio oficial de los minijuegos de AETHERIUM.
 
 ## Tecnología
-- Minecraft Paper 1.21.4
+- Minecraft Paper 26.4.1
 - Java 25
 - Gradle 8.10.2
 - API Paper, sin dependencias de pago
