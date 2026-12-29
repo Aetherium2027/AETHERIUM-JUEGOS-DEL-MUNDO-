@@ -3,6 +3,7 @@ package net.aetherium.juegos;
 import net.aetherium.juegos.asterion.arena.ArenaRegistry;
 import net.aetherium.juegos.asterion.maze.MazeBuildService;
 import net.aetherium.juegos.asterion.maze.MazeGenerator;
+import net.aetherium.juegos.asterion.match.MatchController;
 import net.aetherium.juegos.asterion.match.MinotaurController;
 import net.aetherium.juegos.asterion.match.ShortcutRotationService;
 import net.aetherium.juegos.command.AsterionCommand;
@@ -18,6 +19,7 @@ public final class AetheriumJuegosPlugin extends JavaPlugin {
     private MazeBuildService mazeBuildService;
     private MinotaurController minotaurController;
     private ShortcutRotationService shortcutRotationService;
+    private MatchController matchController;
 
     @Override
     public void onEnable() {
@@ -28,6 +30,7 @@ public final class AetheriumJuegosPlugin extends JavaPlugin {
         this.minotaurController = new MinotaurController(this);
         this.minotaurController.start();
         this.shortcutRotationService = new ShortcutRotationService(this);
+        this.matchController = new MatchController(this, minotaurController, shortcutRotationService);
 
         registerCommand("juegos", new JuegosCommand(this));
         registerCommand("asterion", new AsterionCommand(this));
@@ -45,9 +48,11 @@ public final class AetheriumJuegosPlugin extends JavaPlugin {
     public MazeBuildService getMazeBuildService() { return mazeBuildService; }
     public MinotaurController getMinotaurController() { return minotaurController; }
     public ShortcutRotationService getShortcutRotationService() { return shortcutRotationService; }
+    public MatchController getMatchController() { return matchController; }
 
     @Override
     public void onDisable() {
+        if (matchController != null) matchController.shutdown();
         if (shortcutRotationService != null) shortcutRotationService.shutdown();
         if (minotaurController != null) minotaurController.shutdown();
         if (mazeBuildService != null) mazeBuildService.cancelAll();
