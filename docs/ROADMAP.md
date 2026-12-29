@@ -25,9 +25,11 @@
 
 ## Etapa 3 — Partidas Asterion
 - [ ] Lobby y cola de participantes.
-- [ ] Preparación de 7 minutos.
-- [ ] Cacería de 60 minutos e Ira Final.
-- [ ] Cacería Eterna.
+- [ ] Detección de escapes, eliminación y cierre automático por condiciones de victoria.
+- [ ] Persistir estado de partida y recuperar tras reinicio (0.6.0 todavía es temporal).
+- [x] Reloj administrativo de preparación (7 minutos por defecto).
+- [x] Temporizador de cacería con transición automática a Ira Final (últimos 5 minutos por defecto).
+- [x] Transición automática a Cacería Eterna cuando termina el tiempo y sigue habilitada.
 - [ ] Salida, clasificación y cierre.
 
 ## Etapa 4 — Minotauro
@@ -42,7 +44,7 @@
 - [x] Detección lógica de callejones sin salida para refugios a alturas 3 y 5.
 - [x] Rotación física manual de puertas cada 60 segundos, con cierre seguro y control de chunks.
 - [x] Construcción por lotes de plataformas de andamios escalables en alturas 3/5.
-- [ ] Conectar el intervalo de 30 segundos al estado Ira Final.
+- [x] Conectar el intervalo de 30 segundos al estado Ira Final.
 - [ ] Validar accesibilidad, colisiones y comportamiento en servidor Paper real.
 - [ ] Pistas y eventos.
 - [ ] API de estadísticas.

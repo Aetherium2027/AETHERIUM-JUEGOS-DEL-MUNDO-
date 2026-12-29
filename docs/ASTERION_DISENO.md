@@ -23,9 +23,9 @@ La conversión de celdas lógicas a bloques será configurable. El generador ló
 4. Ira Final: últimos 5 minutos de la cacería.
 5. Cacería Eterna: si nadie ha escapado al concluir el tiempo principal, continúa sin límite hasta que se cumpla una condición de cierre.
 
-Los cambios de atajos se programarán con un reloj normal de 60 segundos y uno acelerado de 30 segundos durante Ira Final. Cada cambio deberá conservar al menos una ruta válida hacia la salida y no podrá encerrar permanentemente a un jugador.
+El controlador 0.6.0 programa la preparación y las fases de cacería; los cambios de atajos usan 60 segundos en cacería y 30 segundos durante Ira Final. Cada cambio deberá conservar al menos una ruta válida hacia la salida y no podrá encerrar permanentemente a un jugador.
 
-## Reglas de victoria
+## Estado de implementación del ciclo (0.6.0)\n- La administración inicia el ciclo indicando la arena y la semilla exacta de construcción.\n- El reloj ejecuta preparación, cacería, Ira Final y Cacería Eterna.\n- La Ira Final activa el perfil de IA y acelera los atajos.\n- El cierre todavía es administrativo: no hay cola, registro de escapes, clasificación ni persistencia de la sesión tras reiniciar.\n\n## Reglas de victoria
 - Escapar significa entrar en la región de salida validada por el servidor.
 - Un jugador solo puede reclamar una recompensa de escape una vez por partida.
 - Los dos primeros escapes pueden recibir bonificación de posición.
