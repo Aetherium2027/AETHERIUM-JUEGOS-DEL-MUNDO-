@@ -112,7 +112,7 @@ public final class MinotaurController {
     }
 
     private void tick() {
-        long now = Bukkit.getCurrentTick();
+        int now = Bukkit.getCurrentTick();
         for (Map.Entry<String, Ravager> entry : Map.copyOf(active).entrySet()) {
             String id = entry.getKey();
             Ravager mob = entry.getValue();
