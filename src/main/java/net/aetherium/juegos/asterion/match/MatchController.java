@@ -73,9 +73,9 @@ public final class MatchController {
             case FINAL_RAGE -> {
                 boolean eternal = plugin.getConfig().getBoolean("asterion.arena.eternal-hunt", true);
                 if (eternal) beginEternalHunt();
-                else finish("El tiempo de cacería terminó.");
+                else finish(arena.id());
             }
-            default -> finish("La partida terminó.");
+            default -> finish(arena.id());
         }
     }
 
