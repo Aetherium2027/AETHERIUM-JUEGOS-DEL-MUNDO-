@@ -87,6 +87,16 @@ public final class ShortcutRotationService {
         return StopResult.WAITING_FOR_SAFE_CLOSE;
     }
 
+    public void setFinalRage(String arenaId, boolean enabled) {
+        Rotation rotation = rotations.get(key(arenaId));
+        if (rotation == null) return;
+        String path = enabled ? "asterion.runtime.shortcuts.final-rage-rotation-seconds"
+                : "asterion.runtime.shortcuts.rotation-seconds";
+        int seconds = Math.max(10, Math.min(600, plugin.getConfig().getInt(path, enabled ? 30 : 60)));
+        rotation.periodTicks = seconds * 20;
+        rotation.elapsed = 0;
+    }
+
     public boolean isActive(String arenaId) {
         return rotations.containsKey(key(arenaId));
     }
@@ -129,7 +139,8 @@ public final class ShortcutRotationService {
         private final ArenaDefinition arena;
         private final World world;
         private final List<MazeRuntimeFeatures.Cell> candidates;
-        private final int tile, wallHeight, periodTicks, openCount;
+        private final int tile, wallHeight, openCount;
+        private int periodTicks;
         private final Material wallMaterial;
         private final List<MazeRuntimeFeatures.Cell> openCells = new ArrayList<>();
         private final Set<Long> ticketedChunks = new HashSet<>();
