@@ -1,21 +1,24 @@
 # IA y funciones dinámicas — Asterion
 
-## Minotauro (prototipo administrativo)
+## Minotauro (controlador de IA 0.5.0)
 
-El controlador usa un Ravager como entidad temporal de prueba, no un vindicador renombrado. La IA:
-- solo considera jugadores dentro de los límites X/Z/Y de la arena;
-- adquiere objetivos por línea de visión y distancia;
-- amplía el radio cuando el jugador corre, como señal de ruido;
-- conserva la última posición conocida durante 200 ticks e investiga con el pathfinding nativo;
-- cuando pierde el rastro, deambula hacia posiciones aleatorias solo en chunks ya cargados;
-- no teletransporta entidades ni fuerza la carga de chunks;
-- elimina su entidad al apagar el plugin.
+El controlador continúa usando un Ravager como entidad temporal de prueba; el modelo visual definitivo todavía no está incluido. Se amplió la lógica de decisión con estados explícitos:
+
+- **Patrulla:** recorre destinos aleatorios dentro de los límites de la arena. Los destinos se actualizan por intervalo, no en cada tick.
+- **Percepción:** adquiere jugadores dentro de la arena por línea de visión y distancia. Correr amplía el radio de detección como señal de ruido.
+- **Persecución:** utiliza el objetivo nativo del mob y su pathfinding.
+- **Investigación:** conserva la última posición conocida durante 200 ticks y camina hacia ella.
+- **Rastro perdido:** al llegar a la última posición, busca en puntos cercanos y después retoma la patrulla.
+- **Ira Final:** perfil de pruebas con mayor alcance visual/ruido, memoria de 300 ticks y velocidades de movimiento incrementadas.
+
+El movimiento usa exclusivamente el pathfinder nativo. No teletransporta al Minotauro, no fuerza la carga de chunks y descarta posiciones fuera de los límites de la arena. El controlador expone setFinalRage(boolean) para que el futuro gestor de partidas active automáticamente el perfil durante los últimos cinco minutos.
 
 Comandos administrativos:
 - `/asterion minotauro invocar <arena>`
 - `/asterion minotauro retirar <arena>`
+- `/asterion minotauro ira <activar|desactivar>`
 
-Este prototipo todavía necesita una máquina de estados completa, patrulla basada en el grafo del laberinto, balance de daño/velocidad, telemetría y pruebas de rendimiento. El Ravager es una representación provisional; el modelo visual definitivo del Minotauro no está incluido.
+La activación manual de Ira Final sirve para pruebas; todavía no existe un controlador de partida que sincronice automáticamente ese perfil con el temporizador de la partida.
 
 ## Atajos
 
@@ -31,4 +34,4 @@ Las plataformas físicas ya se añaden al plan de construcción: hasta 12 refugi
 
 ## Pruebas y estado
 
-Las pruebas unitarias cubren selección determinista, límites y preservación de ruta lógica. La rotación física y los refugios requieren pruebas en Paper 1.21.4; aún no se consideran validados en juego. No habilitar partidas públicas ni economía hasta completar sesiones persistentes, temporizadores, restauración y pruebas en un servidor de staging.
+La lógica de estados se ejecuta en el hilo principal de Bukkit y limita la búsqueda a un número pequeño de destinos por actualización. Las pruebas unitarias existentes cubren selección determinista, límites y preservación de ruta lógica. La IA, la rotación física y los refugios requieren pruebas en Paper 1.21.4; todavía no se consideran validados en juego. No habilitar partidas públicas ni economía hasta completar sesiones persistentes, temporizadores, restauración y pruebas en un servidor de staging.
