@@ -17,7 +17,7 @@ El prototipo del Minotauro usa pathfinding nativo y percepción limitada. En la 
 
 ## Estado del proyecto
 
-El proyecto continúa en desarrollo y no está habilitado para partidas públicas. La construcción, la IA y los mecanismos físicos deben validarse en un servidor Paper 1.21.4 de pruebas antes de considerarlos listos para producción.
+El proyecto continúa en desarrollo y no está habilitado para partidas públicas. El controlador 0.6.0 es temporal y administrativo: todavía no incluye lobby, cola, detección de escapes, clasificación ni recuperación de partidas después de reiniciar. La construcción, la IA y los mecanismos físicos deben validarse en un servidor Paper 1.21.4 de pruebas antes de considerarlos listos para producción.
 
 Consulta `docs/ROADMAP.md`, `docs/ASTERION_DISENO.md`, `docs/CONSTRUCCION_FISICA.md` y `docs/IA_Y_RUNTIME.md` para conocer el diseño, los comandos administrativos y las tareas pendientes.
 
