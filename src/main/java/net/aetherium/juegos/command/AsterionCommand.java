@@ -120,8 +120,22 @@ public final class AsterionCommand implements CommandExecutor {
             sender.sendMessage(ChatColor.RED + "No tienes permiso para controlar al Minotauro.");
             return;
         }
+        if (args.length >= 3 && args[1].equalsIgnoreCase("ira")) {
+            boolean enabled;
+            if (args[2].equalsIgnoreCase("activar") || args[2].equalsIgnoreCase("on")) enabled = true;
+            else if (args[2].equalsIgnoreCase("desactivar") || args[2].equalsIgnoreCase("off")) enabled = false;
+            else {
+                sender.sendMessage(ChatColor.YELLOW + "Uso: /asterion minotauro ira <activar|desactivar>");
+                return;
+            }
+            plugin.getMinotaurController().setFinalRage(enabled);
+            sender.sendMessage((enabled ? ChatColor.DARK_RED : ChatColor.GREEN)
+                    + (enabled ? "Ira Final activada para las pruebas de IA." : "Ira Final desactivada."));
+            return;
+        }
         if (args.length < 3) {
             sender.sendMessage(ChatColor.YELLOW + "Uso: /asterion minotauro <invocar|retirar> <arena>");
+            sender.sendMessage(ChatColor.YELLOW + "O: /asterion minotauro ira <activar|desactivar>");
             return;
         }
         ArenaDefinition arena = plugin.getArenaRegistry().find(args[2]).orElse(null);
@@ -132,7 +146,8 @@ public final class AsterionCommand implements CommandExecutor {
         if (args[1].equalsIgnoreCase("invocar")) {
             if (plugin.getMinotaurController().spawn(arena)) {
                 sender.sendMessage(ChatColor.GREEN + "Minotauro invocado en el centro de " + arena.id() + ".");
-                sender.sendMessage(ChatColor.GRAY + "IA con percepción limitada, memoria temporal y pathfinding; no se teletransporta.");
+                sender.sendMessage(ChatColor.GRAY + "IA: patrulla, percepción, persecución, investigación y búsqueda. Sin teletransporte.");
+                sender.sendMessage(ChatColor.GRAY + "Estado: " + plugin.getMinotaurController().status(arena.id()));
             } else {
                 sender.sendMessage(ChatColor.RED + "No se pudo invocar: comprueba que el mundo y el chunk central estén cargados.");
             }

@@ -37,6 +37,9 @@ asterion:
     decoration-material: CHISELED_QUARTZ_BLOCK
 
   runtime:
+    minotaur:
+      # El controlador de partida deberá activar esta opción al comenzar Ira Final.
+      final-rage: false
     shortcuts:
       # Se eligen como máximo 16 puertas candidatas; solo 4 se abren simultáneamente.
       candidates: 16
